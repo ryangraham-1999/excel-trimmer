@@ -8,7 +8,7 @@ Attribute VB_Name = "Trimmer"
 Option Explicit
 
 ' Shared with the self-test (4.9).
-Public Const KEPT_NAMES As String = "Veh Description|Reg Number|Mileage|Selling Price|Disposal Method"
+Public Const KEPT_NAMES As String = "Veh Description|Reg Number|VType|Mileage|Selling Price|Disposal Method"
 Public Const RESULT_TAB As String = "Trimmed"
 Public Const NONE_TEXT As String = "none"
 
@@ -16,8 +16,8 @@ Public Const NONE_TEXT As String = "none"
 Private Const BLOCKS As String = "Retail|Demo|Courtesy|Auction"
 Private Const OTHER_BLOCK As String = "Other"
 
-Private Const KEPT_COUNT As Long = 5
-Private Const RESULT_COLS As Long = 7
+Private Const KEPT_COUNT As Long = 6
+Private Const RESULT_COLS As Long = 8
 Private Const MAX_DESCRIPTION_WIDTH As Double = 60
 Private Const TICK_BOX_WIDTH As Double = 4
 Private Const MSG_TITLE As String = "Trimmer"
@@ -284,8 +284,8 @@ Private Function LastUsedRow(ByVal ws As Worksheet, ByVal lastCol As Long) As Lo
     Next c
 End Function
 
-' 4.4: the five kept cells (value and number format) of every vehicle row, in export order.
-' values(i, k) and formats(i, k), i = 1 to the count returned, k = 1 to 5 in kept-column order.
+' 4.4: the six kept cells (value and number format) of every vehicle row, in export order.
+' values(i, k) and formats(i, k), i = 1 to the count returned, k = 1 to 6 in kept-column order.
 Private Function ReadVehicleRows(ByVal ws As Worksheet, keptCol() As Long, ByVal lastCol As Long, ByVal lastRow As Long, _
                                  ByRef values() As Variant, ByRef formats() As String) As Long
     Dim data As Variant, r As Long, c As Long, n As Long, k As Long, blank As Boolean, total As Long
@@ -336,7 +336,7 @@ Private Sub OrderRows(values() As Variant, ByVal rowCount As Long, ByRef blockOf
     ReDim tmp(1 To rowCount)
     For i = 1 To rowCount
         keys(i) = RegKey(values(i, 2))
-        blockOfRow(i) = BlockOf(values(i, 5))
+        blockOfRow(i) = BlockOf(values(i, 6))
         blockCount(blockOfRow(i)) = blockCount(blockOfRow(i)) + 1
     Next i
 
@@ -539,9 +539,9 @@ Private Sub WriteResult(ByVal rs As Worksheet, values() As Variant, formats() As
     Dim resultCol As Variant, k As Long
 
     names = Split(KEPT_NAMES, "|")
-    resultCol = Array(1, 2, 4, 5, 7)
+    resultCol = Array(1, 2, 3, 5, 6, 8)
 
-    ' Row 1: the headings, once (C7); C and F blank.
+    ' Row 1: the headings, once (C7); D and G blank.
     For k = 1 To KEPT_COUNT
         rs.Cells(1, resultCol(k - 1)).Value = names(k - 1)
     Next k
@@ -572,8 +572,8 @@ Private Sub WriteResult(ByVal rs As Worksheet, values() As Variant, formats() As
                 Next k
                 r = r + 1
             Next i
-            TickBoxes rs.Range(rs.Cells(firstRow, 3), rs.Cells(r - 1, 3))
-            TickBoxes rs.Range(rs.Cells(firstRow, 6), rs.Cells(r - 1, 6))
+            TickBoxes rs.Range(rs.Cells(firstRow, 4), rs.Cells(r - 1, 4))
+            TickBoxes rs.Range(rs.Cells(firstRow, 7), rs.Cells(r - 1, 7))
         End If
         If b < lastBlock Then r = r + 1
     Next b
@@ -581,11 +581,12 @@ Private Sub WriteResult(ByVal rs As Worksheet, values() As Variant, formats() As
     rs.Columns(1).AutoFit
     If rs.Columns(1).ColumnWidth > MAX_DESCRIPTION_WIDTH Then rs.Columns(1).ColumnWidth = MAX_DESCRIPTION_WIDTH
     rs.Columns(2).AutoFit
-    rs.Columns(4).AutoFit
+    rs.Columns(3).AutoFit
     rs.Columns(5).AutoFit
-    rs.Columns(7).AutoFit
-    rs.Columns(3).ColumnWidth = TICK_BOX_WIDTH
-    rs.Columns(6).ColumnWidth = TICK_BOX_WIDTH
+    rs.Columns(6).AutoFit
+    rs.Columns(8).AutoFit
+    rs.Columns(4).ColumnWidth = TICK_BOX_WIDTH
+    rs.Columns(7).ColumnWidth = TICK_BOX_WIDTH
 End Sub
 
 ' 4.4, 4.7: the value exactly as read, with the export cell's number format. Text is written

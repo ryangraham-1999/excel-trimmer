@@ -13,7 +13,7 @@ Private Const BIG_CASE As String = "big"
 Private Const MAX_DETAIL_LINES As Long = 5
 Private Const SEP As String = " | "
 Private Const TICK As String = "[ ]"
-Private Const LISTED_COLS As Long = 7
+Private Const LISTED_COLS As Long = 8
 Private Const BOX_TITLE As String = "Trimmer self-test"
 
 Public Sub RunSelfTest()
@@ -166,8 +166,8 @@ End Sub
 ' The listing (4.10.2)
 ' ---------------------------------------------------------------------------------------------
 
-' One line per row of the result tab, row 1 first: cells A to G joined by " | ", then ROWS <n>
-' with the number of vehicle rows (rows with a tick box in C).
+' One line per row of the result tab, row 1 first: cells A to H joined by " | ", then ROWS <n>
+' with the number of vehicle rows (rows with a tick box in D).
 Private Function Listing(ByVal rs As Worksheet) As String
     Dim lastRow As Long, r As Long, c As Long, line As String, cellText As String, vehicles As Long
     Dim parts() As String, n As Long
@@ -178,7 +178,7 @@ Private Function Listing(ByVal rs As Worksheet) As String
         line = ""
         For c = 1 To LISTED_COLS
             cellText = ListedCell(rs.Cells(r, c), c)
-            If c = 3 And cellText = TICK Then vehicles = vehicles + 1
+            If c = 4 And cellText = TICK Then vehicles = vehicles + 1
             line = line & IIf(c = 1, "", SEP) & cellText
         Next c
         n = n + 1
@@ -190,13 +190,13 @@ Private Function Listing(ByVal rs As Worksheet) As String
 End Function
 
 ' A cell as the listing writes it: empty is nothing, text as is, a number in its shortest form
-' followed by {format} unless General; an empty cell of C or F with a thin border on all four
+' followed by {format} unless General; an empty cell of D or G with a thin border on all four
 ' sides is "[ ]".
 Private Function ListedCell(ByVal cell As Range, ByVal col As Long) As String
     Dim v As Variant, fmt As String
     v = cell.Value
     If IsEmpty(v) Then
-        If (col = 3 Or col = 6) And HasFourThinBorders(cell) Then ListedCell = TICK
+        If (col = 4 Or col = 7) And HasFourThinBorders(cell) Then ListedCell = TICK
     ElseIf IsError(v) Then
         ListedCell = "#ERROR"
     ElseIf VarType(v) = vbString Then
@@ -292,8 +292,8 @@ Private Function BlockSummary(ByVal listingText As String) As String
             cells = Split(lines(i), SEP)
             If title = "" Then
                 title = cells(0)
-            ElseIf UBound(cells) >= 2 Then
-                If cells(2) = TICK Then n = n + 1
+            ElseIf UBound(cells) >= 3 Then
+                If cells(3) = TICK Then n = n + 1
             End If
         End If
     Next i
@@ -306,10 +306,10 @@ Private Function PairingProblem(ByVal rs As Worksheet) As String
     Dim r As Long, lastRow As Long, want As String, reg As String, pence As Long
     lastRow = LastRowOf(rs, LISTED_COLS)
     For r = 2 To lastRow
-        If HasFourThinBorders(rs.Cells(r, 3)) Then
+        If HasFourThinBorders(rs.Cells(r, 4)) Then
             If IsEmpty(rs.Cells(r, 2).Value) Then reg = "" Else reg = CStr(rs.Cells(r, 2).Value)
-            pence = CLng(Round(CDbl(rs.Cells(r, 5).Value) * 100, 0))
-            want = "Car " & reg & " m" & Shortest(CDbl(rs.Cells(r, 4).Value)) & " p" & pence
+            pence = CLng(Round(CDbl(rs.Cells(r, 6).Value) * 100, 0))
+            want = "Car " & reg & " m" & Shortest(CDbl(rs.Cells(r, 5).Value)) & " p" & pence
             If CStr(rs.Cells(r, 1).Value) <> want Then
                 PairingProblem = BIG_CASE & " row " & r & ": expected """ & want & """ got """ & CStr(rs.Cells(r, 1).Value) & """"
                 Exit Function
