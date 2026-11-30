@@ -8,6 +8,10 @@ Adds a `Trimmed` tab to the Keyloop "Used Vehicle Stock" export open in Excel: o
 
    `irm https://raw.githubusercontent.com/ryangraham-1999/excel-trimmer/main/install.ps1 | iex`
 
+   Shorter line (same install, once GitHub Pages is on for this repo):
+
+   `irm ryangraham-1999.github.io/excel-trimmer/i.txt|iex`
+
 3. It prints `Trimmer: installed...`. Close every Excel window.
 
 It builds the trimmer as an add-in in your Excel add-ins folder and switches it on. To do that it switches on Excel's "Trust access to the VBA project object model" for your Windows user, and puts it back as it was when it finishes.

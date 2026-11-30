@@ -1,0 +1,1 @@
+irm https://raw.githubusercontent.com/ryangraham-1999/excel-trimmer/main/install.ps1 | iex
