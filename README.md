@@ -1,6 +1,6 @@
 # Excel trimmer
 
-Adds a `Trimmed` tab to the Keyloop "Used Vehicle Stock" export open in Excel: only Veh Description, Reg Number, Mileage, Selling Price and Disposal Method, with tick boxes, in Retail, Demo, Courtesy, Auction (and Other) blocks, each sorted by reg. The export's own sheet is never changed and nothing is saved.
+Adds a `Trimmed` tab to the Keyloop "Used Vehicle Stock" export open in Excel: only Veh Description, Reg Number, VType, Mileage, Selling Price and Disposal Method, with tick boxes, in Retail, Demo, Courtesy, Auction (and Other) blocks, each sorted by reg. The export's own sheet is never changed and nothing is saved.
 
 ## Install (once)
 1. Open PowerShell: press the Windows key, type `PowerShell`, press Enter.
