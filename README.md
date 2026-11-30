@@ -10,7 +10,7 @@ Adds a `Trimmed` tab to the Keyloop "Used Vehicle Stock" export open in Excel: o
 
    Shorter line (same install, once GitHub Pages is on for this repo):
 
-   `irm ryangraham-1999.github.io/excel-trimmer/i.txt|iex`
+   `irm https://ryangraham-1999.github.io/excel-trimmer/i.txt | iex`
 
 3. It prints `Trimmer: installed...`. Close every Excel window.
 
