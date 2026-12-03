@@ -578,8 +578,7 @@ Private Sub WriteResult(ByVal rs As Worksheet, values() As Variant, formats() As
                 Next k
                 r = r + 1
             Next i
-            TickBoxes rs.Range(rs.Cells(firstRow, 3), rs.Cells(r - 1, 3))
-            TickBoxes rs.Range(rs.Cells(firstRow, 8), rs.Cells(r - 1, 8))
+            TickBoxes rs.Range(rs.Cells(firstRow, 1), rs.Cells(r - 1, RESULT_COLS))
         End If
         If b < lastBlock Then r = r + 1
     Next b
@@ -604,6 +603,7 @@ Public Sub TickFromList(ByVal rs As Worksheet)
     Dim keys As Object, lastList As Long, lastReg As Long, r As Long, k As String
     lastList = rs.Cells(rs.Rows.Count, LIST_COL).End(xlUp).Row
     If lastList < 2 Then Exit Sub
+    BorderListCells rs, lastList
     Set keys = CreateObject("Scripting.Dictionary")
     For r = 2 To lastList
         k = RegKey(rs.Cells(r, LIST_COL).Value)
@@ -619,6 +619,20 @@ Public Sub TickFromList(ByVal rs As Worksheet)
                     rs.Cells(r, 3).HorizontalAlignment = xlCenter
                 End If
             End If
+        End If
+    Next r
+End Sub
+
+' A thin box around every cell of the pasted list that holds something (row 2 down).
+Private Sub BorderListCells(ByVal rs As Worksheet, ByVal lastList As Long)
+    Dim r As Long, e As Variant, i As Long
+    e = Array(xlEdgeLeft, xlEdgeTop, xlEdgeBottom, xlEdgeRight)
+    For r = 2 To lastList
+        If Not IsBlankValue(rs.Cells(r, LIST_COL).Value) Then
+            For i = 0 To 3
+                rs.Cells(r, LIST_COL).Borders(e(i)).LineStyle = xlContinuous
+                rs.Cells(r, LIST_COL).Borders(e(i)).Weight = xlThin
+            Next i
         End If
     Next r
 End Sub
@@ -639,7 +653,7 @@ Private Sub WriteCell(ByVal c As Range, ByVal v As Variant, ByVal fmt As String)
     End If
 End Sub
 
-' A thin border on all four sides of every cell of a one-column range.
+' A thin border on all four sides of every cell of the range.
 Private Sub TickBoxes(ByVal rng As Range)
     Dim edges As Variant, i As Long
     edges = Array(xlEdgeLeft, xlEdgeTop, xlEdgeBottom, xlEdgeRight)
@@ -650,6 +664,10 @@ Private Sub TickBoxes(ByVal rng As Range)
     If rng.Rows.Count > 1 Then
         rng.Borders(xlInsideHorizontal).LineStyle = xlContinuous
         rng.Borders(xlInsideHorizontal).Weight = xlThin
+    End If
+    If rng.Columns.Count > 1 Then
+        rng.Borders(xlInsideVertical).LineStyle = xlContinuous
+        rng.Borders(xlInsideVertical).Weight = xlThin
     End If
 End Sub
 
