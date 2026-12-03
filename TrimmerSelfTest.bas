@@ -85,6 +85,15 @@ Public Function SelfTestResult(ByVal includeCanary As Boolean) As String
         End If
     Next i
 
+    detail = VanProblem()
+    total = total + 1
+    If detail = "" Then
+        passed = passed + 1
+    Else
+        failedNames = failedNames & IIf(failedNames = "", "", ", ") & "vans"
+        details = details & vbLf & detail
+    End If
+
     If canaryRan And canaryPassed Then
         SelfTestResult = "TRIMMER BROKEN: canary passed"
         Exit Function
@@ -166,18 +175,19 @@ End Sub
 ' The listing (4.10.2)
 ' ---------------------------------------------------------------------------------------------
 
-' One line per row of the result tab, row 1 first: cells A to I joined by " | ", then ROWS <n>
+' One line per row of the result tab, row 1 first: cells A to J, without the ex-VAT column H (the
+' test data predates it), joined by " | ", then ROWS <n>
 ' with the number of vehicle rows (rows with a tick box in C).
 Private Function Listing(ByVal rs As Worksheet) As String
     Dim lastRow As Long, r As Long, c As Long, line As String, cellText As String, vehicles As Long
     Dim parts() As String, n As Long
 
-    lastRow = LastRowOf(rs, LISTED_COLS)
+    lastRow = LastRowOf(rs, LISTED_COLS + 1)
     ReDim parts(1 To lastRow + 1)
     For r = 1 To lastRow
         line = ""
         For c = 1 To LISTED_COLS
-            cellText = ListedCell(rs.Cells(r, c), c)
+            cellText = ListedCell(rs.Cells(r, IIf(c >= Trimmer.VAT_COL, c + 1, c)), c)
             If c = 3 And cellText = TICK Then vehicles = vehicles + 1
             line = line & IIf(c = 1, "", SEP) & cellText
         Next c
@@ -271,6 +281,20 @@ Private Function LastRowOf(ByVal ws As Worksheet, ByVal lastCol As Long) As Long
     Next c
 End Function
 
+' The van rule: whole word "van" or "vans", any capitals. Empty when right, else what was wrong.
+Private Function VanProblem() As String
+    Dim yes As Variant, no As Variant, v As Variant
+    yes = Array("Ford Transit Van 2.0", "VAN", "Berlingo van, white", "e-Van", "Vito Vans", "Panel (van)")
+    no = Array("Vauxhall Vanguard", "Caravan", "Evangelist", "Vantage", "Ford Focus", "")
+    For Each v In yes
+        If Not Trimmer.IsVan(v) Then VanProblem = "vans: '" & v & "' should be a van": Exit Function
+    Next v
+    For Each v In no
+        If Trimmer.IsVan(v) Then VanProblem = "vans: '" & v & "' should not be a van": Exit Function
+    Next v
+    If Trimmer.IsVan(Empty) Or Trimmer.IsVan(Null) Then VanProblem = "vans: empty or Null counted as a van"
+End Function
+
 ' The big case's listing as its CaseExpected has it: BLOCK <title> <vehicle rows> per block,
 ' then the ROWS line. A block starts at the row after row 2 or after an empty row.
 Private Function BlockSummary(ByVal listingText As String) As String
@@ -304,7 +328,7 @@ End Function
 ' "Car <Reg Number> m<Mileage> p<Selling Price in pence>", so a row split up is found.
 Private Function PairingProblem(ByVal rs As Worksheet) As String
     Dim r As Long, lastRow As Long, want As String, reg As String, pence As Long
-    lastRow = LastRowOf(rs, LISTED_COLS)
+    lastRow = LastRowOf(rs, LISTED_COLS + 1)
     For r = 2 To lastRow
         If HasFourThinBorders(rs.Cells(r, 3)) Then
             If IsEmpty(rs.Cells(r, 2).Value) Then reg = "" Else reg = CStr(rs.Cells(r, 2).Value)

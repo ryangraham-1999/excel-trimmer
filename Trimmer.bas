@@ -17,9 +17,13 @@ Private Const BLOCKS As String = "Retail|Demo|Courtesy|Auction"
 Private Const OTHER_BLOCK As String = "Other"
 
 Private Const KEPT_COUNT As Long = 6
-Private Const RESULT_COLS As Long = 9
+Private Const RESULT_COLS As Long = 10
+' Column H of the result tab: the price without VAT, for vans only.
+Public Const VAT_COL As Long = 8
+Public Const VAT_HEADING As String = "Price ex VAT"
+Public Const VAT_RATE As Double = 1.2
 ' The list of regs pasted by hand into the result tab (column L, heading in row 1).
-Public Const LIST_COL As Long = 12
+Public Const LIST_COL As Long = 13
 Public Const LIST_HEADING As String = "From Movement Sheet"
 Private Const MAX_DESCRIPTION_WIDTH As Double = 60
 Private Const TICK_BOX_WIDTH As Double = 4
@@ -542,7 +546,7 @@ Private Sub WriteResult(ByVal rs As Worksheet, values() As Variant, formats() As
     Dim resultCol As Variant, k As Long
 
     names = Split(KEPT_NAMES, "|")
-    resultCol = Array(1, 2, 4, 6, 7, 9)
+    resultCol = Array(1, 2, 4, 6, 7, 10)
 
     ' Row 1: the headings, once (C7); C, E and H blank.
     For k = 1 To KEPT_COUNT
@@ -554,6 +558,7 @@ Private Sub WriteResult(ByVal rs As Worksheet, values() As Variant, formats() As
         .Borders(xlEdgeBottom).Weight = xlThin
     End With
 
+    rs.Cells(1, VAT_COL).Value = VAT_HEADING
     rs.Cells(1, LIST_COL).Value = LIST_HEADING
     rs.Cells(1, LIST_COL).Font.Bold = True
 
@@ -576,6 +581,7 @@ Private Sub WriteResult(ByVal rs As Worksheet, values() As Variant, formats() As
                 For k = 1 To KEPT_COUNT
                     WriteCell rs.Cells(r, resultCol(k - 1)), values(order(pos), k), formats(order(pos), k)
                 Next k
+                WriteExVat rs.Cells(r, VAT_COL), values(order(pos), 1), values(order(pos), 5), formats(order(pos), 5)
                 r = r + 1
             Next i
             TickBoxes rs.Range(rs.Cells(firstRow, 1), rs.Cells(r - 1, RESULT_COLS))
@@ -589,11 +595,46 @@ Private Sub WriteResult(ByVal rs As Worksheet, values() As Variant, formats() As
     rs.Columns(4).AutoFit
     rs.Columns(6).AutoFit
     rs.Columns(7).AutoFit
-    rs.Columns(9).AutoFit
+    rs.Columns(VAT_COL).AutoFit
+    rs.Columns(10).AutoFit
     rs.Columns(LIST_COL).AutoFit
     rs.Columns(3).ColumnWidth = TICK_BOX_WIDTH
     rs.Columns(5).ColumnWidth = TICK_BOX_WIDTH
-    rs.Columns(8).ColumnWidth = TICK_BOX_WIDTH
+    rs.Columns(9).ColumnWidth = TICK_BOX_WIDTH
+End Sub
+
+' A van is a vehicle whose description has the word "van" (or "vans") as a whole word, ignoring
+' capitals: "Transit Van" and "e-Van" are vans, "Vanguard" and "Caravan" are not.
+Public Function IsVan(ByVal desc As Variant) As Boolean
+    Dim t As String, p As Long, after As Long, before As String
+    If IsError(desc) Or IsEmpty(desc) Or IsNull(desc) Then Exit Function
+    t = LCase$(CStr(desc))
+    p = InStr(1, t, "van")
+    Do While p > 0
+        after = p + 3
+        If after <= Len(t) Then If Mid$(t, after, 1) = "s" Then after = after + 1
+        before = ""
+        If p > 1 Then before = Mid$(t, p - 1, 1)
+        If Not IsLetterOrDigit(before) And Not IsLetterOrDigit(Mid$(t, after, 1)) Then
+            IsVan = True
+            Exit Function
+        End If
+        p = InStr(p + 1, t, "van")
+    Loop
+End Function
+
+Private Function IsLetterOrDigit(ByVal ch As String) As Boolean
+    IsLetterOrDigit = (Len(ch) = 1 And ch Like "[a-z0-9]")
+End Function
+
+' Selling Price without VAT (20%), to the penny, in the price's own number format; only for vans
+' with a numeric price. Anything else is left blank.
+Private Sub WriteExVat(ByVal c As Range, ByVal desc As Variant, ByVal price As Variant, ByVal fmt As String)
+    If Not IsVan(desc) Then Exit Sub
+    If IsEmpty(price) Or IsError(price) Then Exit Sub
+    If VarType(price) = vbString Or VarType(price) = vbBoolean Then Exit Sub
+    c.NumberFormat = fmt
+    c.Value = Round(CDbl(price) / VAT_RATE, 2)
 End Sub
 
 ' Puts a tick in column C beside every vehicle whose reg is in the pasted list (column L, from
