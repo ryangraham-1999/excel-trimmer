@@ -1,13 +1,13 @@
 # Installs the trimmer into Excel once (car-coordinator designs/stage-B-trimmer.md section 13).
 # Use: irm https://raw.githubusercontent.com/ryangraham-1999/excel-trimmer/main/install.ps1 | iex
-# It builds the add-in Trimmer.xlam from the four trimmer modules in a hidden Excel of its own (your open
+# It builds the add-in Trimmer.xlam from the five trimmer modules in a hidden Excel of its own (your open
 # Excel windows are not touched), saves it in your Excel add-ins folder, switches it on for your Windows user,
 # puts Excel's "Trust access to the VBA project object model" setting back as it was and deletes its temp folder.
 # Afterwards Ctrl+Shift+T inside Excel trims the open export. Run the line again to update.
 # It never saves or changes any of your workbooks and contacts no address but the repo below.
 & {
     $base = 'https://raw.githubusercontent.com/ryangraham-1999/excel-trimmer/main/'
-    $modules = @('Trimmer.bas', 'TrimmerSelfTest.bas', 'TrimmerTestData.bas', 'TrimmerKeys.bas')
+    $modules = @('Trimmer.bas', 'TrimmerSelfTest.bas', 'TrimmerTestData.bas', 'TrimmerKeys.bas', 'TrimmerWatch.cls')
     $addInName = 'Trimmer.xlam'
     $ErrorActionPreference = 'Stop'
     function Say([string]$text) { Write-Host ('Trimmer: ' + $text) }
