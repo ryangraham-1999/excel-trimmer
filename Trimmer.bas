@@ -18,6 +18,9 @@ Private Const OTHER_BLOCK As String = "Other"
 
 Private Const KEPT_COUNT As Long = 6
 Private Const RESULT_COLS As Long = 9
+' The list of regs pasted by hand into the result tab (column L, heading in row 1).
+Public Const LIST_COL As Long = 12
+Public Const LIST_HEADING As String = "From Movement Sheet"
 Private Const MAX_DESCRIPTION_WIDTH As Double = 60
 Private Const TICK_BOX_WIDTH As Double = 4
 Private Const MSG_TITLE As String = "Trimmer"
@@ -97,7 +100,7 @@ Private Function IsVisible(ByVal wb As Workbook) As Boolean
 End Function
 
 ' "Trimmed" or "Trimmed (<n>)".
-Private Function IsResultTabName(ByVal tabName As String) As Boolean
+Public Function IsResultTabName(ByVal tabName As String) As Boolean
     Dim inside As String
     If StrComp(tabName, RESULT_TAB, vbTextCompare) = 0 Then
         IsResultTabName = True
@@ -551,6 +554,9 @@ Private Sub WriteResult(ByVal rs As Worksheet, values() As Variant, formats() As
         .Borders(xlEdgeBottom).Weight = xlThin
     End With
 
+    rs.Cells(1, LIST_COL).Value = LIST_HEADING
+    rs.Cells(1, LIST_COL).Font.Bold = True
+
     If blockCount(5) > 0 Then lastBlock = 5 Else lastBlock = 4
     r = 3
     pos = 0
@@ -585,9 +591,36 @@ Private Sub WriteResult(ByVal rs As Worksheet, values() As Variant, formats() As
     rs.Columns(6).AutoFit
     rs.Columns(7).AutoFit
     rs.Columns(9).AutoFit
+    rs.Columns(LIST_COL).AutoFit
     rs.Columns(3).ColumnWidth = TICK_BOX_WIDTH
     rs.Columns(5).ColumnWidth = TICK_BOX_WIDTH
     rs.Columns(8).ColumnWidth = TICK_BOX_WIDTH
+End Sub
+
+' Puts a tick in column C beside every vehicle whose reg is in the pasted list (column L, from
+' row 2 down). Regs match ignoring capitals and spaces; blank cells and regs that are not in the
+' stock are ignored; ticks already there are left alone.
+Public Sub TickFromList(ByVal rs As Worksheet)
+    Dim keys As Object, lastList As Long, lastReg As Long, r As Long, k As String
+    lastList = rs.Cells(rs.Rows.Count, LIST_COL).End(xlUp).Row
+    If lastList < 2 Then Exit Sub
+    Set keys = CreateObject("Scripting.Dictionary")
+    For r = 2 To lastList
+        k = RegKey(rs.Cells(r, LIST_COL).Value)
+        If k <> "" Then keys(k) = True
+    Next r
+    lastReg = rs.Cells(rs.Rows.Count, 2).End(xlUp).Row
+    For r = 2 To lastReg
+        k = RegKey(rs.Cells(r, 2).Value)
+        If k <> "" Then
+            If keys.Exists(k) Then
+                If IsEmpty(rs.Cells(r, 3).Value) Then
+                    rs.Cells(r, 3).Value = ChrW(&H2713)
+                    rs.Cells(r, 3).HorizontalAlignment = xlCenter
+                End If
+            End If
+        End If
+    Next r
 End Sub
 
 ' 4.4, 4.7: the value exactly as read, with the export cell's number format. Text is written

@@ -7,14 +7,19 @@ Option Explicit
 Public Const KEY_TRIM As String = "^+T"
 Public Const KEY_SELFTEST As String = "^+Y"
 
+Private watcher As TrimmerWatch
+
 Public Sub Auto_Open()
     On Error Resume Next
+    Set watcher = New TrimmerWatch
+    watcher.Start
     Application.OnKey KEY_TRIM, "'" & ThisWorkbook.Name & "'!TrimStock"
     Application.OnKey KEY_SELFTEST, "'" & ThisWorkbook.Name & "'!RunSelfTest"
 End Sub
 
 Public Sub Auto_Close()
     On Error Resume Next
+    Set watcher = Nothing
     Application.OnKey KEY_TRIM
     Application.OnKey KEY_SELFTEST
 End Sub
