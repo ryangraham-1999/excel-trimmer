@@ -17,7 +17,7 @@ Private Const BLOCKS As String = "Retail|Demo|Courtesy|Auction"
 Private Const OTHER_BLOCK As String = "Other"
 
 Private Const KEPT_COUNT As Long = 6
-Private Const RESULT_COLS As Long = 8
+Private Const RESULT_COLS As Long = 9
 Private Const MAX_DESCRIPTION_WIDTH As Double = 60
 Private Const TICK_BOX_WIDTH As Double = 4
 Private Const MSG_TITLE As String = "Trimmer"
@@ -539,9 +539,9 @@ Private Sub WriteResult(ByVal rs As Worksheet, values() As Variant, formats() As
     Dim resultCol As Variant, k As Long
 
     names = Split(KEPT_NAMES, "|")
-    resultCol = Array(1, 2, 3, 5, 6, 8)
+    resultCol = Array(1, 2, 4, 6, 7, 9)
 
-    ' Row 1: the headings, once (C7); D and G blank.
+    ' Row 1: the headings, once (C7); C, E and H blank.
     For k = 1 To KEPT_COUNT
         rs.Cells(1, resultCol(k - 1)).Value = names(k - 1)
     Next k
@@ -572,8 +572,8 @@ Private Sub WriteResult(ByVal rs As Worksheet, values() As Variant, formats() As
                 Next k
                 r = r + 1
             Next i
-            TickBoxes rs.Range(rs.Cells(firstRow, 4), rs.Cells(r - 1, 4))
-            TickBoxes rs.Range(rs.Cells(firstRow, 7), rs.Cells(r - 1, 7))
+            TickBoxes rs.Range(rs.Cells(firstRow, 3), rs.Cells(r - 1, 3))
+            TickBoxes rs.Range(rs.Cells(firstRow, 8), rs.Cells(r - 1, 8))
         End If
         If b < lastBlock Then r = r + 1
     Next b
@@ -581,12 +581,13 @@ Private Sub WriteResult(ByVal rs As Worksheet, values() As Variant, formats() As
     rs.Columns(1).AutoFit
     If rs.Columns(1).ColumnWidth > MAX_DESCRIPTION_WIDTH Then rs.Columns(1).ColumnWidth = MAX_DESCRIPTION_WIDTH
     rs.Columns(2).AutoFit
-    rs.Columns(3).AutoFit
-    rs.Columns(5).AutoFit
+    rs.Columns(4).AutoFit
     rs.Columns(6).AutoFit
-    rs.Columns(8).AutoFit
-    rs.Columns(4).ColumnWidth = TICK_BOX_WIDTH
-    rs.Columns(7).ColumnWidth = TICK_BOX_WIDTH
+    rs.Columns(7).AutoFit
+    rs.Columns(9).AutoFit
+    rs.Columns(3).ColumnWidth = TICK_BOX_WIDTH
+    rs.Columns(5).ColumnWidth = TICK_BOX_WIDTH
+    rs.Columns(8).ColumnWidth = TICK_BOX_WIDTH
 End Sub
 
 ' 4.4, 4.7: the value exactly as read, with the export cell's number format. Text is written
