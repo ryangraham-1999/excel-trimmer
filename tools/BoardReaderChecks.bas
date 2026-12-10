@@ -36,6 +36,46 @@ Private Function Summary(ByVal nRun As Long, ByVal nFail As Long, ByVal failLine
     End If
 End Function
 
+' The pretend cars for the lookup checks: kind|number|reg|price per line. Made up: none of
+' these is in a stage 1 fixture. Newest by number: 30000020 (van), then 30000012 down.
+Private Function FakeLines(ByVal price As String) As String
+    Dim s As String
+    s = "cars|30000012|AA01AAA|" & price & vbLf & "cars|30000011|BB02BBB|" & price & vbLf
+    s = s & "cars|30000010|CC03CCC|" & price & vbLf & "cars|30000009|DD04DDD|" & price & vbLf
+    s = s & "cars|30000008|EE05EEE|" & price & vbLf & "cars|30000007|FF06FFF|" & price & vbLf
+    s = s & "cars|30000006|GG07GGG|" & price & vbLf & "cars|30000005|HH08HHH|" & price & vbLf
+    s = s & "vans|30000020|VA20AAA|" & price & vbLf & "vans|30000003|VB03BBB|" & price & vbLf
+    s = s & "vans|30000002|VC04CCC|" & price & vbLf & "vans|30000001|VD05DDD|" & price
+    FakeLines = s
+End Function
+
+Private Function CachePathForChecks() As String
+    CachePathForChecks = "/tmp/pbtest_cache/regcache.txt"
+End Function
+
+Private Sub ClearCacheFile()
+    If Len(Dir$(CachePathForChecks())) > 0 Then Kill CachePathForChecks()
+End Sub
+
+' Runs the lookup for up to 3 regs given as one text "A|B|C"; fills st/kd/nm/hm.
+Private Function Lookup(ByVal regs As String, ByRef st() As String, ByRef kd() As String, _
+        ByRef nm() As String, ByRef hm() As String, ByRef prob As String) As Long
+    Dim a() As String, n As Long, i As Long, parts() As String
+    parts = Split(regs, "|")
+    n = UBound(parts) + 1
+    ReDim a(1 To n)
+    For i = 1 To n
+        a(i) = parts(i - 1)
+    Next i
+    FakeClearLog
+    Lookup = FindCarPages(a, n, CachePathForChecks(), st, kd, nm, hm, prob)
+End Function
+
+Private Function CacheLineCount() As Long
+    Dim a() As String, b() As String, c() As String
+    CacheLineCount = CacheParse(LoadCacheText(CachePathForChecks()), a, b, c)
+End Function
+
 Private Function RunAll(ByVal includeCanary As Boolean) As String
     Dim nRun As Long, nFail As Long, failLines As String
     Dim i As Long, html As String, ex As String, car As CarReading
@@ -147,9 +187,92 @@ Private Function RunAll(ByVal includeCanary As Boolean) As String
     c2 = CacheParse("junk" & vbLf & "123" & vbTab & "AB1" & vbTab & "cars" & vbLf & "21844695" & vbTab & "FSZ7417" & vbTab & "cars" & vbCrLf & "21844695" & vbTab & "fsz 74" & vbTab & "cars", n2, r2, k2)
     Check nRun, nFail, failLines, "cache garbage skipped", CStr(c2) & n2(1), "121844695"
     Check nRun, nFail, failLines, "cache empty text", CStr(CacheParse("", n2, r2, k2)), "0"
+    ' ---- stage 2 step b: the lookup on a pretend site (design 6, checks 5-10) ----
+    Dim st() As String, kd() As String, nmb() As String, hm() As String, prob As String, nf As Long
+    FakeStart FakeLines("1000")
+    ClearCacheFile
+    nf = Lookup("VA20AAA", st, kd, nmb, hm, prob)
+    Check nRun, nFail, failLines, "lookup newest: status", st(1) & kd(1) & nmb(1), "foundvans30000020"
+    Check nRun, nFail, failLines, "lookup newest: car pages opened", CStr(FakeRequestCount("-x/")), "1"
+    Check nRun, nFail, failLines, "lookup newest: list requests", CStr(FakeRequestCount("?page=")), "5"
+    Check nRun, nFail, failLines, "lookup newest: pauses", CStr(FakePauses()), CStr(FakeRequestCount("") - 1)
+    Check nRun, nFail, failLines, "lookup newest: fresh page text", CStr(InStr(hm(1), "price=1000") > 0), "True"
+    ClearCacheFile
+    nf = Lookup("VD05DDD", st, kd, nmb, hm, prob)
+    Check nRun, nFail, failLines, "lookup oldest: status", st(1) & nmb(1), "found30000001"
+    Check nRun, nFail, failLines, "lookup oldest: all 12 opened", CStr(FakeRequestCount("-x/")), "12"
+    Check nRun, nFail, failLines, "lookup oldest: cache lines", CStr(CacheLineCount()), "12"
+    ClearCacheFile
+    nf = Lookup("AA01AAA|VC04CCC", st, kd, nmb, hm, prob)
+    Check nRun, nFail, failLines, "lookup two: found", CStr(nf) & st(1) & st(2), "2foundfound"
+    Check nRun, nFail, failLines, "lookup two: stops at the older one", CStr(FakeRequestCount("-x/")), "11"
+    ClearCacheFile
+    nf = Lookup("ZZ99ZZZ", st, kd, nmb, hm, prob)
+    Check nRun, nFail, failLines, "lookup made-up: status", st(1) & CStr(nf) & prob, "not found0"
+    Check nRun, nFail, failLines, "lookup made-up: all opened", CStr(FakeRequestCount("-x/")), "12"
+    ClearCacheFile
+    nf = Lookup("aa01 aaa", st, kd, nmb, hm, prob)
+    Check nRun, nFail, failLines, "lookup typed with space", st(1) & kd(1) & nmb(1), "foundcars30000012"
+    ' cache: remembers the address only, always opens the page fresh (D3)
+    ClearCacheFile
+    nf = Lookup("ZZ99ZZZ", st, kd, nmb, hm, prob)
+    FakeSetCars FakeLines("2222")
+    nf = Lookup("BB02BBB|HH08HHH", st, kd, nmb, hm, prob)
+    Check nRun, nFail, failLines, "cached: found", CStr(nf) & nmb(1) & nmb(2), "23000001130000005"
+    Check nRun, nFail, failLines, "cached: one fresh page per reg", CStr(FakeRequestCount("-x/")), "2"
+    Check nRun, nFail, failLines, "cached: no list pages", CStr(FakeRequestCount("?page=")), "0"
+    Check nRun, nFail, failLines, "cached: the page is the fresh one (new price)", CStr(InStr(hm(1), "price=2222") > 0), "True"
+    nf = Lookup("ZZ99ZZZ", st, kd, nmb, hm, prob)
+    Check nRun, nFail, failLines, "cached made-up: not found", st(1), "not found"
+    Check nRun, nFail, failLines, "cached made-up: list read, no car page", FakeRequestCount("?page=") & "/" & FakeRequestCount("-x/"), "5/0"
+    FakeSetCars "cars|30000030|NW30NEW|3000" & vbLf & FakeLines("2222")
+    nf = Lookup("NW30NEW", st, kd, nmb, hm, prob)
+    Check nRun, nFail, failLines, "new car: found by opening only it", st(1) & nmb(1) & "/" & FakeRequestCount("-x/"), "found30000030/1"
+    ' a cached page that has gone, or now shows another reg: entry dropped, scan decides
+    FakeSetCars "cars|30000030|NW30NEW|3000" & vbLf & Replace(FakeLines("2222"), "cars|30000011|BB02BBB|2222" & vbLf, "")
+    nf = Lookup("BB02BBB", st, kd, nmb, hm, prob)
+    Check nRun, nFail, failLines, "cached page gone: not found", st(1) & "/" & FakeRequestCount("-x/"), "not found/1"
+    Check nRun, nFail, failLines, "cached page gone: entry dropped", CStr(CacheLineCount()), "12"
+    FakeSetCars "cars|30000030|NW30NEW|3000" & vbLf & Replace(FakeLines("2222"), "cars|30000011|BB02BBB|2222", "cars|30000011|ZZ09ZZZ|2222")
+    ClearCacheFile
+    FakeSetCars "cars|30000011|BB02BBB|2222"
+    nf = Lookup("BB02BBB", st, kd, nmb, hm, prob)
+    FakeSetCars "cars|30000011|ZZ09ZZZ|2222"
+    nf = Lookup("BB02BBB", st, kd, nmb, hm, prob)
+    Check nRun, nFail, failLines, "cached page shows another reg: not found, rescanned", st(1) & "/" & FakeRequestCount("-x/"), "not found/2"
+    ' pruning, and an empty site
+    FakeSetCars FakeLines("1000")
+    ClearCacheFile
+    nf = Lookup("ZZ99ZZZ", st, kd, nmb, hm, prob)
+    SaveCacheText CachePathForChecks(), LoadCacheText(CachePathForChecks()) & "30000099" & vbTab & "OLD1OLD" & vbTab & "cars" & vbLf
+    Check nRun, nFail, failLines, "prune: stale line planted", CStr(CacheLineCount()), "13"
+    nf = Lookup("ZZ99ZZZ", st, kd, nmb, hm, prob)
+    Check nRun, nFail, failLines, "prune: sold car removed", CStr(CacheLineCount()), "12"
+    FakeSetCars ""
+    nf = Lookup("ZZ99ZZZ", st, kd, nmb, hm, prob)
+    Check nRun, nFail, failLines, "empty site: reported, not looked up", st(1) & "/" & CStr(InStr(prob, "no cars") > 0), "not looked up/True"
+    Check nRun, nFail, failLines, "empty site: cache kept", CStr(CacheLineCount()), "12"
+    ' a network failure part way
+    FakeSetCars FakeLines("1000")
+    ClearCacheFile
+    FakeFailOn "30000009"
+    nf = Lookup("ZZ99ZZZ", st, kd, nmb, hm, prob)
+    Check nRun, nFail, failLines, "network failure: not looked up", st(1) & "/" & CStr(Len(prob) > 0), "not looked up/True"
+    Check nRun, nFail, failLines, "network failure: cars read so far kept", CStr(CacheLineCount()), "4"
+    Check nRun, nFail, failLines, "network failure: one retry", CStr(FakeRequestCount("30000009")), "2"
+    FakeStop
+    Check nRun, nFail, failLines, "pause is at least one second", CStr(PAUSE_MS >= 1000), "True"
+    Check nRun, nFail, failLines, "no search address (list)", CStr(InStr(ListUrl("cars", 3), "search") = 0 And InStr(ListUrl("cars", 3), "?page=3") > 0), "True"
+    Check nRun, nFail, failLines, "no search address (car)", CStr(InStr(CarUrl("vans", "21631548"), "search") = 0), "True"
+    ClearCacheFile
     If includeCanary Then
         ' Proof the checks can fail: this expected text is wrong on purpose.
         Check nRun, nFail, failLines, "CANARY (wrong on purpose)", ReadCarPage(FixtureHtml(0), car), "Could not read: price."
+        FakeStart FakeLines("1000")
+        ClearCacheFile
+        nf = Lookup("VA20AAA", st, kd, nmb, hm, prob)
+        Check nRun, nFail, failLines, "CANARY lookup (wrong on purpose)", CStr(FakeRequestCount("-x/")), "5"
+        FakeStop
         Check nRun, nFail, failLines, "CANARY finder (wrong on purpose)", RegFromCarPage(FixtureHtml(0)), "XXX0000"
         Check nRun, nFail, failLines, "CANARY normalise (wrong on purpose)", NormaliseReg("ab 12"), "ab12"
         ec.Mileage = "19": BoardLines ec, l1, l2, l3

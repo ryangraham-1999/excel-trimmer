@@ -131,3 +131,11 @@ Check:       `tools/run-board-tests.sh` BOARDS PASS 430/430; canary BOARDS FAIL 
 Chosen:      `ReDim Preserve` replaced by a copy loop (LibreOffice re-based the array passed ByRef). Real fixtures with a reader problem (the Spring page, reg tag only) are skipped in the reg-from-body check.
 Next needs:  Step b builds PriceBoardNet/PriceBoardCache/FindCarPages on these; fake site needs fake car pages: reuse real fixtures' HTML plus generated `<body class="reg-X">` stubs.
 Found:       nothing.
+
+### PB2 step b+c Code - fetch layer, lookup, key, install, README - 2026-12-10
+Built:       `PriceBoardNet.bas` (only module that goes online: late-bound MSXML2.XMLHTTP, 1 s pause, one retry after 5 s, Esc via error 18), `PriceBoardCache.bas` (file under %APPDATA%\TrimmerPriceBoards), `PriceBoardNetFake.bas` (pretend site for checks, always off on a PC), `FindCarPages` in `PriceBoardFinder.bas`, `PriceBoardFindKey.bas` + Ctrl+Shift+F in `TrimmerKeys.bas`, install.ps1 list, README section. Steps b and c done in one session (small).
+Check:       `tools/run-board-tests.sh` BOARDS PASS 463/463; canary fails (6 of 468). Covers newest/oldest/two regs/made-up/typed with space, cache (one fresh page per reg, fresh price seen, gone page and changed reg dropped, new car opens only itself, prune, empty site keeps cache), network failure with retry, pause >= 1 s, no search address.
+Chosen:      MSXML2.XMLHTTP (not ServerXMLHTTP) so the PC's own proxy settings apply; it has no timeout of its own. Esc is read through Application.EnableCancelKey = xlErrorHandler (error 18 in DoEvents). Cache saved every 20 car pages.
+NOT verified (needs the work PC): the real web request, Esc, status bar text, the cache folder being writable, real timing (P2), the Ctrl+Shift+F box.
+Next needs:  Stage 3 calls `FindCarPages` (it returns the fresh page text per reg) then `ReadCarPage` on it.
+Found:       nothing.

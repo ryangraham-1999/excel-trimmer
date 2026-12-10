@@ -13,7 +13,7 @@ python3 "$HERE/tools/make-fixtures.py" >/dev/null || { echo "BOARDS FAIL: make-f
 FN=BoardReaderChecksRun; [ "${1:-}" = canary ] && FN=BoardReaderChecksCanary
 OUT="$(python3 -I "$HERE/tools/lo_run.py" "$WORK" "$FN" \
    "$HERE/PriceBoardReader.bas+$HERE/PriceBoardLayout.bas+$HERE/PriceBoardWord.bas+$HERE/PriceBoardSelfTest.bas+$HERE/PriceBoardFinder.bas+$HERE/tools/BoardReaderChecks.bas" \
-   "$HERE/PriceBoardTestData.bas" 2>&1)"
+   "$HERE/PriceBoardTestData.bas" "$HERE/PriceBoardNetFake.bas" "$HERE/PriceBoardNet.bas" "$HERE/PriceBoardCache.bas" 2>&1)"
 LO="$(echo "$OUT" | grep -E '^(BOARDS|FAIL)')"
 [ -n "$LO" ] || { echo "BOARDS FAIL: no result from LibreOffice (compile error in a board module?)"; echo "$OUT" | tail -5; exit 1; }
 ST="$(python3 -I "$HERE/tools/check-board-layout.py" ${1:-})"

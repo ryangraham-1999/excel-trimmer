@@ -137,3 +137,197 @@ Public Function CacheParse(ByVal text As String, ByRef nums() As String, _
     Next i
     CacheParse = n
 End Function
+
+' ---------------------------------------------------------------------------
+' Step b: the lookup (design 4.1). asked() holds nAsked regs as typed (1-based).
+' Outputs, one per asked reg, same order: status() is "found", "not found" or "not looked up";
+' kindOut()/numOut() the car's address parts; htmlOut() the page text fetched in THIS run
+' (always fresh, D3). problem is "" or a sentence about a stop or a failure. Returns how
+' many were found. cachePath "" means no cache file.
+Public Function FindCarPages(ByRef asked() As String, ByVal nAsked As Long, ByVal cachePath As String, _
+        ByRef status() As String, ByRef kindOut() As String, ByRef numOut() As String, _
+        ByRef htmlOut() As String, ByRef problem As String) As Long
+    Dim ar() As String, done() As Boolean, i As Long, j As Long, k As Long
+    Dim cn() As String, cr() As String, ck() As String, nc As Long
+    Dim ln() As String, lk() As String, nl As Long
+    Dim html As String, prob As String, reg As String, aborted As Boolean, abortWhy As String
+    Dim items() As String, cnt As Long, page As Long, kinds(1 To 2) As String, kk As Long
+    Dim best As Long, found As Long, unresolved As Long, sinceSave As Long, scanned As Long
+    Dim unknown() As String, nu As Long, listOk As Boolean, dupe As Boolean, t As String
+    problem = ""
+    ReDim ar(1 To nAsked + 1): ReDim done(1 To nAsked + 1)
+    ReDim status(1 To nAsked + 1): ReDim kindOut(1 To nAsked + 1): ReDim numOut(1 To nAsked + 1): ReDim htmlOut(1 To nAsked + 1)
+    For i = 1 To nAsked
+        ar(i) = NormaliseReg(asked(i))
+        status(i) = "not looked up"
+    Next i
+    If nAsked = 0 Then Exit Function
+    NetStartRun
+    nc = CacheParse(LoadCacheText(cachePath), cn, cr, ck)
+    ' 2. cached addresses: open each page fresh and check its reg
+    For i = 1 To nAsked
+        If Len(ar(i)) = 0 Then
+            status(i) = "not found": done(i) = True
+        ElseIf Not done(i) Then
+            best = 0
+            For j = 1 To nc
+                If cr(j) = ar(i) Then
+                    If best = 0 Then
+                        best = j
+                    ElseIf cn(j) > cn(best) Then
+                        best = j
+                    End If
+                End If
+            Next j
+            If best > 0 Then
+                ShowStatus "Price boards: checking " & ar(i)
+                html = FetchPage(CarUrl(ck(best), cn(best)), prob)
+                If prob = "" And RegFromCarPage(html) = ar(i) Then
+                    status(i) = "found": kindOut(i) = ck(best): numOut(i) = cn(best): htmlOut(i) = html
+                    done(i) = True
+                ElseIf prob = "" Or prob = "gone" Then
+                    cn(best) = "": cr(best) = "": ck(best) = ""    ' stale: drop, the scan will look
+                Else
+                    aborted = True: abortWhy = prob: Exit For
+                End If
+            End If
+        End If
+    Next i
+    ' (a reg asked twice shares the first one's answer at the end)
+    For i = 1 To nAsked
+        If Not done(i) Then unresolved = unresolved + 1
+    Next i
+    ' 3. the list pages, only when a reg is still unresolved
+    If unresolved > 0 And Not aborted Then
+        ReDim ln(1 To 64): ReDim lk(1 To 64)
+        kinds(1) = "cars": kinds(2) = "vans"
+        For kk = 1 To 2
+            For page = 1 To 60
+                ShowStatus "Price boards: reading the " & kinds(kk) & " list, page " & page
+                html = FetchPage(ListUrl(kinds(kk), page), prob)
+                If prob <> "" Then aborted = True: abortWhy = prob: Exit For
+                cnt = ParseListPage(html, items)
+                If cnt = 0 Then Exit For
+                For j = 1 To cnt
+                    dupe = False
+                    For k = 1 To nl
+                        If ln(k) = Mid$(items(j), 6) Then dupe = True: Exit For
+                    Next k
+                    If Not dupe Then
+                        nl = nl + 1
+                        If nl > UBound(ln) Then GrowStrings ln, nl + 63: GrowStrings lk, nl + 63
+                        ln(nl) = Mid$(items(j), 6): lk(nl) = Left$(items(j), 4)
+                    End If
+                Next j
+            Next page
+            If aborted Then Exit For
+        Next kk
+        If Not aborted And nl = 0 Then
+            aborted = True: abortWhy = "the site returned no cars: check the website"
+        End If
+    End If
+    ' 4/5. prune, then open unknown cars newest first
+    If unresolved > 0 And Not aborted Then
+        ReDim unknown(1 To nl + 1)
+        For k = 1 To nl
+            unknown(k) = ln(k) & "|" & lk(k)
+        Next k
+        SortDescending unknown, nl
+        For k = 1 To nl
+            ln(k) = Left$(unknown(k), 8): lk(k) = Mid$(unknown(k), 10)
+        Next k
+        For j = 1 To nc
+            If Len(cn(j)) > 0 Then
+                dupe = False
+                For k = 1 To nl
+                    If ln(k) = cn(j) Then dupe = True: Exit For
+                Next k
+                If Not dupe Then cn(j) = "": cr(j) = "": ck(j) = ""
+            End If
+        Next j
+        For k = 1 To nl
+            If unresolved = 0 Then Exit For
+            dupe = False
+            For j = 1 To nc
+                If cn(j) = ln(k) Then dupe = True: Exit For
+            Next j
+            If Not dupe Then
+                ShowStatus "Price boards: looking up cars " & (scanned + 1) & " of about " & (nl)
+                html = FetchPage(CarUrl(lk(k), ln(k)), prob)
+                If prob = "gone" Then
+                    ' sold between the list and now: skip
+                ElseIf prob <> "" Then
+                    aborted = True: abortWhy = prob: Exit For
+                Else
+                    scanned = scanned + 1
+                    reg = RegFromCarPage(html)
+                    If Len(reg) > 0 Then
+                        nc = nc + 1
+                        If nc > UBound(cn) Then GrowStrings cn, nc + 63: GrowStrings cr, nc + 63: GrowStrings ck, nc + 63
+                        cn(nc) = ln(k): cr(nc) = reg: ck(nc) = lk(k)
+                        For i = 1 To nAsked
+                            If Not done(i) And ar(i) = reg Then
+                                status(i) = "found": kindOut(i) = lk(k): numOut(i) = ln(k): htmlOut(i) = html
+                                done(i) = True: unresolved = unresolved - 1
+                            End If
+                        Next i
+                    End If
+                    sinceSave = sinceSave + 1
+                    If sinceSave >= 20 Then SaveCacheText cachePath, CompactCache(cn, cr, ck, nc): sinceSave = 0
+                End If
+            End If
+        Next k
+    End If
+    ' 6. what is left
+    For i = 1 To nAsked
+        If Not done(i) Then
+            If aborted Then status(i) = "not looked up" Else status(i) = "not found"
+        End If
+    Next i
+    For i = 1 To nAsked
+        For j = 1 To i - 1
+            If ar(j) = ar(i) And Len(ar(i)) > 0 Then
+                status(i) = status(j): kindOut(i) = kindOut(j): numOut(i) = numOut(j): htmlOut(i) = htmlOut(j)
+                Exit For
+            End If
+        Next j
+        If status(i) = "found" Then FindCarPages = FindCarPages + 1
+    Next i
+    If nc > 0 Or Len(LoadCacheText(cachePath)) > 0 Then SaveCacheText cachePath, CompactCache(cn, cr, ck, nc)
+    If aborted Then
+        If StopRequested() Then abortWhy = "stopped with Esc"
+        problem = "Lookup stopped: " & abortWhy & "."
+    End If
+    ShowStatus ""
+End Function
+
+' Cache text without the entries that were blanked out, newest first.
+Private Function CompactCache(ByRef cn() As String, ByRef cr() As String, ByRef ck() As String, ByVal n As Long) As String
+    Dim a() As String, i As Long, m As Long, s As String
+    ReDim a(1 To n + 1)
+    For i = 1 To n
+        If Len(cn(i)) > 0 Then m = m + 1: a(m) = cn(i) & vbTab & cr(i) & vbTab & ck(i)
+    Next i
+    SortDescending a, m
+    s = "# TrimmerPriceBoards regcache v1"
+    For i = 1 To m
+        s = s & vbLf & a(i)
+    Next i
+    CompactCache = s & vbLf
+End Function
+
+' Sorts the first n entries of a() from the highest to the lowest (they start with an
+' 8-digit number). Simple insertion sort: about 450 items.
+Private Sub SortDescending(ByRef a() As String, ByVal n As Long)
+    Dim i As Long, j As Long, t As String
+    For i = 2 To n
+        t = a(i)
+        j = i - 1
+        Do While j >= 1
+            If a(j) >= t Then Exit Do
+            a(j + 1) = a(j)
+            j = j - 1
+        Loop
+        a(j + 1) = t
+    Next i
+End Sub
