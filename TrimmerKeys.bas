@@ -19,6 +19,7 @@ Public Sub Auto_Open()
     Application.OnKey KEY_SELFTEST, "'" & ThisWorkbook.Name & "'!RunSelfTest"
     Application.OnKey KEY_BOARDTEST, "'" & ThisWorkbook.Name & "'!RunBoardSelfTest"
     Application.OnKey KEY_FINDCARS, "'" & ThisWorkbook.Name & "'!RunFindCars"
+    AddBoardButtons
 End Sub
 
 Public Sub Auto_Close()
@@ -28,4 +29,5 @@ Public Sub Auto_Close()
     Application.OnKey KEY_SELFTEST
     Application.OnKey KEY_BOARDTEST
     Application.OnKey KEY_FINDCARS
+    RemoveBoardButtons
 End Sub
