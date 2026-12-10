@@ -177,6 +177,35 @@ Roles: ryan decides; the designer writes designs and briefs; the builder builds 
 ## Stage log
 (filled in by the builder; newest first)
 
+### PB1 step a Code - fixtures, generator and reader - 2026-12-10 13:41 UTC
+#### Contract - PB1 step a
+Done when (verbatim): `run-board-tests.sh` prints `BOARDS PASS n/n` for the reader checks and `BOARDS FAIL` (canary reported) when run with the canary on. Adding a fixture file and re-running the generator picks it up with no code change.
+Builds: `fixtures/*.html` + `*.expected` (7 real extracts), `tools/take-extract.py`, `tools/pieces.py`, `tools/make-fixtures.py` -> `PriceBoardTestData.bas`, `PriceBoardReader.bas`, `tools/run-board-tests.sh` (with `tools/lo_run.py`, `tools/BoardReaderChecks.bas`).
+Do-not items that apply: no Was price; no field read outside its marker; no defaults for missing fields; name only trimmed by 4.2b; fallback 4.2a only when the description block is absent; no RegExp/MSXML/WinHttp/internet in the reader; no full page, image, phone, email or dealer address committed; Trimmer.bas, TrimmerSelfTest.bas, TrimmerTestData.bas, selftest.ps1 untouched; PriceBoardTestData.bas never hand-edited; no step b or stage 2 work.
+Terms: car page, reading, extract, fixture (section 2).
+Out of scope: PriceBoardLayout, PriceBoardWord, PriceBoardSelfTest, key, install.ps1, README, CI workflow (steps b and c).
+Open choices left to me: see Chosen.
+#### Self-audit - PB1 step a
+| Design says | Where | Evidence |
+| 7 real pages, one read each (7.3) | fixtures/ (7 files) | each page fetched once from /used-cars|vans/<web number>-x/ on 10 Dec, saved, extracts cut from the saved copy |
+| Expected typed from the live page, not from the reader (7.2) | fixtures/*.expected | typed by hand from the saved pages |
+| Reader 4.1/4.2: markers, rules 1-5 | PriceBoardReader.bas | `BOARDS PASS 321/321` |
+| Name fallback 4.2a tested on every fixture title (7 titles) | NameFromTitle, `titlename=` keys | 7 "title name (4.2a)" checks pass |
+| Trim list 4.2b incl. `Newton Safety-Plus` unchanged | TrimName | 13 trim checks pass |
+| Damaged copies: 5 per real fixture + 1 tag mismatch | make-fixtures.py | 43 entries |
+| Never falls back to Was | ReadPrice | the no-price copies of the 5 pages that have a Was price expect "Could not read: price."; mutation (reader reading price-was) gave `BOARDS FAIL 57 of 321` |
+| Check can fail (canary) | BoardReaderChecksCanary | `BOARDS FAIL 1 of 322` / `FAIL CANARY (wrong on purpose)` |
+| Extra proof: removing "safety" from the trim list | mutation | `BOARDS FAIL 3 of 321` |
+| New fixture picked up with no code change | tools/make-fixtures.py | copied a fixture+expected, re-ran: `BOARDS PASS 364/364`; removed it: 321/321 |
+| Do-not items | not done | `git status`: only new files plus designs/ (from PR #12); no Was read; reader has no CreateObject |
+| Done when | passed | `BOARDS PASS 321/321`; with canary `BOARDS FAIL 1 of 322` |
+#### Note - PB1 step a
+Built: as in the contract. The reader is only run in LibreOffice here; it has NOT been run in Excel.
+Check: `tools/run-board-tests.sh` -> `BOARDS PASS 321/321`; `tools/run-board-tests.sh canary` -> `BOARDS FAIL 1 of 322`. Run locally in the cloud session (LibreOffice 24.2). CI workflow is step c.
+Chosen: (1) extracts also keep the title `<h3>` (7.1 does not list it, but 4.2a needs it). (2) Extra expected keys: `vatnote`, `notice`, `titlename`. (3) Mismatch problem text: `Could not read: reg on page does not match the page tag.` (a mismatch counts as the reg item). (4) The 5 damaged copies: price-now removed; description removed (fallback + notice); description and title removed ("name"); Registration row removed; mileage block removed. Their expected text is composed by make-fixtures.py from the hand-typed expected of the real page; they are stored as cuts of the real extract to keep the module small. (5) A description block with an empty paragraph also falls back to the title. (6) Checks live in `tools/BoardReaderChecks.bas` (LibreOffice only, not installed).
+Next needs: the LibreOffice runner joins the checks onto PriceBoardReader.bas (LibreOffice cannot see a Type from another module) and, in its test copy only, renames the Type member Name to CarName (LibreOffice cannot compile a Type member called Name; Excel can). Step b's runner must do the same for any module that uses CarReading.
+Found: (1) Design 7.3 says the Juke page 20900623 has NO description line; on 10 Dec 13:3x UTC it has one ("Nissan Juke 1.0 DiG-T 114 Tekna 5dr"), so its real fixture expects that name and no notice. The fallback is tested on the "[no-description]" copy of every page instead. (2) Design 3 says the reader runs unchanged in LibreOffice: not true for the member `Name` (see Next needs); the test copy differs from the shipped file by that one identifier. (3) Other stop-start spellings ("Stop & Start", "StopStart") are not on the 4.2b list and are not trimmed.
+
 ## Amendments
 (dated notes)
 
