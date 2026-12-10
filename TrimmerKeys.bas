@@ -7,7 +7,7 @@ Option Explicit
 Public Const KEY_TRIM As String = "^+T"
 Public Const KEY_SELFTEST As String = "^+Y"
 Public Const KEY_BOARDTEST As String = "^+B"
-Public Const KEY_FINDCARS As String = "^+F"
+Public Const KEY_FINDCARS As String = "^+K"
 
 Private watcher As TrimmerWatch
 
