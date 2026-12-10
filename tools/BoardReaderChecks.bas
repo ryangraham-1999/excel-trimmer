@@ -90,6 +90,7 @@ Private Function RunAll(ByVal includeCanary As Boolean) As String
         Check nRun, nFail, failLines, nm & " price", car.Price, Key(ex, "price")
         Check nRun, nFail, failLines, nm & " vatnote", car.VatNote, Key(ex, "vatnote")
         Check nRun, nFail, failLines, nm & " name", car.Name, Key(ex, "name")
+        Check nRun, nFail, failLines, nm & " year", car.Year, Key(ex, "year")
         Check nRun, nFail, failLines, nm & " notice", car.Notice, Key(ex, "notice")
         Check nRun, nFail, failLines, nm & " reg", car.Reg, Key(ex, "reg")
         Check nRun, nFail, failLines, nm & " mileage", car.Mileage, Key(ex, "mileage")
@@ -102,7 +103,7 @@ Private Function RunAll(ByVal includeCanary As Boolean) As String
         ex = FixtureExpected(i)
         nm = FixtureName(i)
         If Len(Key(ex, "line1")) > 0 Then
-            ec.Price = Key(ex, "price"): ec.VatNote = Key(ex, "vatnote"): ec.Name = Key(ex, "name")
+            ec.Price = Key(ex, "price"): ec.VatNote = Key(ex, "vatnote"): ec.Name = Key(ex, "name"): ec.Year = Key(ex, "year")
             ec.Reg = Key(ex, "reg"): ec.Mileage = Key(ex, "mileage")
             BoardLines ec, l1, l2, l3
             Check nRun, nFail, failLines, nm & " line1", l1, Key(ex, "line1")
@@ -119,7 +120,10 @@ Private Function RunAll(ByVal includeCanary As Boolean) As String
     ec.Mileage = "1,234": BoardLines ec, l1, l2, l3: Check nRun, nFail, failLines, "miles 1,234", l3, "AB12CDE        1,234 Miles"
     Check nRun, nFail, failLines, "no vat note", l1, pnd & "1,000"
     ec.VatNote = "+ VAT": BoardLines ec, l1, l2, l3: Check nRun, nFail, failLines, "vat note", l1, pnd & "1,000 + VAT"
-    Check nRun, nFail, failLines, "name untouched", l2, "X Y"
+    ec.Year = "": BoardLines ec, l1, l2, l3
+    Check nRun, nFail, failLines, "name untouched (no year)", l2, "X Y"
+    ec.Year = "2019": BoardLines ec, l1, l2, l3
+    Check nRun, nFail, failLines, "year at the front", l2, "2019 X Y"
     ' 4.2b trim list, on its own (examples from the design, plus cases it must leave alone)
     Check nRun, nFail, failLines, "trim safety", TrimName("RENAULT TRAFIC LL30 Blue dCi 150 Extra Sport [Safety] Crew Van"), "RENAULT TRAFIC LL30 Blue dCi 150 Extra Sport Crew Van"
     Check nRun, nFail, failLines, "trim new+stop start", TrimName("RENAULT CLIO New 1.0 TCe Stop Start"), "RENAULT CLIO 1.0 TCe"

@@ -109,7 +109,7 @@ def make_variant(base_html, base_exp, kind):
         cuts = [cut("description")]
         exp["name"] = base_exp["titlename"]; exp["notice"] = NOTICE
         if "line2" in exp:
-            exp["line2"] = exp["name"]
+            exp["line2"] = (exp["year"] + " " if exp.get("year") else "") + exp["name"]
     elif kind == "no-name-at-all":
         cuts = [cut("title"), cut("description")]; items.append("name")
     elif kind == "no-reg":
@@ -127,12 +127,12 @@ def make_variant(base_html, base_exp, kind):
         raise SystemExit("unknown kind " + kind)
     cuts.sort()
     if kind in ("no-price", "no-name-at-all", "no-reg", "no-mileage", "tag-mismatch"):
-        for k in ("price", "name", "reg", "mileage", "notice", "vatnote", "line1", "line2", "line3"):
+        for k in ("price", "year", "name", "reg", "mileage", "notice", "vatnote", "line1", "line2", "line3"):
             exp.pop(k, None)
         exp["problem"] = "Could not read: " + ", ".join(sort_items(items)) + "."
     else:  # fallback: reading stays good unless the base itself fails
         if items:
-            for k in ("price", "name", "reg", "mileage", "notice", "vatnote", "line1", "line2", "line3"):
+            for k in ("price", "year", "name", "reg", "mileage", "notice", "vatnote", "line1", "line2", "line3"):
                 exp.pop(k, None)
             exp["problem"] = base_exp["problem"]
     return cuts, exp
@@ -142,7 +142,7 @@ def main():
     names = sorted(p.stem for p in FIX.glob("*.html"))
     if not names:
         raise SystemExit("no fixtures")
-    keys = ["price", "vatnote", "name", "notice", "reg", "mileage", "line1", "line2", "line3",
+    keys = ["price", "vatnote", "year", "name", "notice", "reg", "mileage", "line1", "line2", "line3",
             "titlename", "problem"]
     reals = []
     for n in names:

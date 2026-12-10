@@ -9,6 +9,7 @@ Option Explicit
 Public Type CarReading
     Price As String      ' pound sign + number, exactly as the site writes it
     VatNote As String    ' "+ VAT" when the page writes it after the price, else ""
+    Year As String       ' four digits, e.g. "2022" (the page may add "(22)"), or "" when the page has none
     Name As String       ' the page's description line, trim list applied
     Notice As String     ' "" or the notice that the name came from the page title
     Reg As String        ' upper case, no spaces
@@ -17,6 +18,7 @@ End Type
 
 Private Const NOT_FOUND As String = "<<not found>>"
 Private Const NAME_NOTICE As String = "name taken from the page title: check it"
+Private Const NO_YEAR_NOTICE As String = "no year on the page: the board has no year"
 Private Const MISMATCH As String = "reg on page does not match the page tag"
 
 ' Returns "" when all four fields were read; otherwise one sentence naming each
@@ -27,7 +29,7 @@ Public Function ReadCarPage(ByVal html As String, ByRef car As CarReading) As St
     Dim vat As String, notice As String, tagReg As String
     Dim bad As String, pound As String
 
-    car.Price = "": car.VatNote = "": car.Name = ""
+    car.Price = "": car.VatNote = "": car.Name = "": car.Year = ""
     car.Notice = "": car.Reg = "": car.Mileage = ""
 
     p = ReadPrice(html, vat)
@@ -57,6 +59,8 @@ Public Function ReadCarPage(ByVal html As String, ByRef car As CarReading) As St
     car.Price = p
     car.VatNote = vat
     car.Name = nm
+    car.Year = ReadYear(html)
+    If Len(car.Year) = 0 Then notice = AddItem(notice, NO_YEAR_NOTICE)
     car.Notice = notice
     car.Reg = rg
     car.Mileage = ml
@@ -103,6 +107,22 @@ Private Function ReadPrice(ByVal html As String, ByRef vatNote As String) As Str
     rest = CleanText(Mid$(html, f + Len("</span>"), e - f - Len("</span>")))
     If InStr(1, rest, "+ VAT", vbBinaryCompare) > 0 Then vatNote = "+ VAT"
     ReadPrice = valueText
+End Function
+
+' ---------------------------------------------------------------- year
+' The text of <span class="year"> (e.g. "2022(22)"): its first four characters when they are
+' digits, else "" (nothing is guessed).
+Private Function ReadYear(ByVal html As String) As String
+    Dim a As Long, e As Long, t As String
+    a = InStr(1, html, "<span class=""year"">", vbBinaryCompare)
+    If a = 0 Then Exit Function
+    a = a + Len("<span class=""year"">")
+    e = InStr(a, html, "</span>", vbBinaryCompare)
+    If e = 0 Then Exit Function
+    t = CleanText(Mid$(html, a, e - a))
+    If Len(t) < 4 Then Exit Function
+    t = Left$(t, 4)
+    If t Like "####" Then ReadYear = t
 End Function
 
 ' ---------------------------------------------------------------- name

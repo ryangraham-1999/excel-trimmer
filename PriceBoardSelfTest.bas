@@ -53,6 +53,7 @@ Public Function BoardSelfTestResult(ByVal includeCanary As Boolean) As String
         cars(i).Price = SelfKey(ex, "price")
         cars(i).VatNote = SelfKey(ex, "vatnote")
         cars(i).Name = SelfKey(ex, "name")
+        cars(i).Year = SelfKey(ex, "year")
         cars(i).Reg = SelfKey(ex, "reg")
         cars(i).Mileage = SelfKey(ex, "mileage")
     Next i

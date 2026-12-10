@@ -25,7 +25,7 @@ Public Sub SortBoards(ByRef asked() As String, ByVal nAsked As Long, ByRef statu
             Else
                 nCars = nCars + 1
                 cars(nCars).Price = car.Price: cars(nCars).VatNote = car.VatNote
-                cars(nCars).Name = car.Name: cars(nCars).Notice = car.Notice
+                cars(nCars).Name = car.Name: cars(nCars).Year = car.Year: cars(nCars).Notice = car.Notice
                 cars(nCars).Reg = car.Reg: cars(nCars).Mileage = car.Mileage
                 If Len(car.Notice) > 0 Then notes = AddLine(notes, reg & ": " & car.Notice)
             End If
