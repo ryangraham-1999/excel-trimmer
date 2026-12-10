@@ -12,7 +12,7 @@ trap 'pkill -9 -f "UserInstallation=file://'"$WORK"'" 2>/dev/null; rm -rf "$WORK
 python3 "$HERE/tools/make-fixtures.py" >/dev/null || { echo "BOARDS FAIL: make-fixtures.py failed"; exit 1; }
 FN=BoardReaderChecksRun; [ "${1:-}" = canary ] && FN=BoardReaderChecksCanary
 OUT="$(python3 -I "$HERE/tools/lo_run.py" "$WORK" "$FN" \
-   "$HERE/PriceBoardReader.bas+$HERE/PriceBoardLayout.bas+$HERE/PriceBoardWord.bas+$HERE/PriceBoardSelfTest.bas+$HERE/PriceBoardFinder.bas+$HERE/tools/BoardReaderChecks.bas" \
+   "$HERE/PriceBoardReader.bas+$HERE/PriceBoardLayout.bas+$HERE/PriceBoardWord.bas+$HERE/PriceBoardSelfTest.bas+$HERE/PriceBoardFinder.bas+$HERE/PriceBoardSort.bas+$HERE/tools/BoardReaderChecks.bas" \
    "$HERE/PriceBoardTestData.bas" "$HERE/PriceBoardNetFake.bas" "$HERE/PriceBoardNet.bas" "$HERE/PriceBoardCache.bas" 2>&1)"
 LO="$(echo "$OUT" | grep -E '^(BOARDS|FAIL)')"
 [ -n "$LO" ] || { echo "BOARDS FAIL: no result from LibreOffice (compile error in a board module?)"; echo "$OUT" | tail -5; exit 1; }

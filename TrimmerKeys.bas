@@ -7,7 +7,7 @@ Option Explicit
 Public Const KEY_TRIM As String = "^+T"
 Public Const KEY_SELFTEST As String = "^+Y"
 Public Const KEY_BOARDTEST As String = "^+B"
-Public Const KEY_FINDCARS As String = "^+K"
+Public Const KEY_MAKEBOARDS As String = "^+W"
 
 Private watcher As TrimmerWatch
 
@@ -18,7 +18,7 @@ Public Sub Auto_Open()
     Application.OnKey KEY_TRIM, "'" & ThisWorkbook.Name & "'!TrimStock"
     Application.OnKey KEY_SELFTEST, "'" & ThisWorkbook.Name & "'!RunSelfTest"
     Application.OnKey KEY_BOARDTEST, "'" & ThisWorkbook.Name & "'!RunBoardSelfTest"
-    Application.OnKey KEY_FINDCARS, "'" & ThisWorkbook.Name & "'!RunFindCars"
+    Application.OnKey KEY_MAKEBOARDS, "'" & ThisWorkbook.Name & "'!RunMakeBoards"
     AddBoardButtons
 End Sub
 
@@ -28,6 +28,6 @@ Public Sub Auto_Close()
     Application.OnKey KEY_TRIM
     Application.OnKey KEY_SELFTEST
     Application.OnKey KEY_BOARDTEST
-    Application.OnKey KEY_FINDCARS
+    Application.OnKey KEY_MAKEBOARDS
     RemoveBoardButtons
 End Sub

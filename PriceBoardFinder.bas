@@ -180,7 +180,7 @@ Public Function FindCarPages(ByRef asked() As String, ByVal nAsked As Long, ByVa
                 End If
             Next j
             If best > 0 Then
-                ShowStatus "Price boards: checking " & ar(i)
+                ShowStatus BarText(0, "checking " & ar(i) & " (Esc stops)")
                 html = FetchPage(CarUrl(ck(best), cn(best)), prob)
                 If prob = "" And RegFromCarPage(html) = ar(i) Then
                     status(i) = "found": kindOut(i) = ck(best): numOut(i) = cn(best): htmlOut(i) = html
@@ -203,7 +203,7 @@ Public Function FindCarPages(ByRef asked() As String, ByVal nAsked As Long, ByVa
         kinds(1) = "cars": kinds(2) = "vans"
         For kk = 1 To 2
             For page = 1 To 60
-                ShowStatus "Price boards: step 1 of 2, reading the " & kinds(kk) & " list, page " & page & " (Esc stops)"
+                ShowStatus BarText(Int(8 * IIf(((kk - 1) * 30 + page) > 40, 40, ((kk - 1) * 30 + page)) / 40), "step 1 of 2, reading the " & kinds(kk) & " list, page " & page & " (Esc stops)")
                 html = FetchPage(ListUrl(kinds(kk), page), prob)
                 If prob <> "" Then aborted = True: abortWhy = prob: Exit For
                 cnt = ParseListPage(html, items)
@@ -312,16 +312,17 @@ End Function
 ' "Price boards: step 2 of 2, car 12 of 447 (3%), about 12 min left (Esc stops)". The car
 ' count is at most the cars not in the cache; the run stops earlier when every reg is found.
 Private Function ProgressText(ByVal n As Long, ByVal total As Long, ByVal t0 As Double) As String
-    Dim el As Double, remain As Double, s As String
+    Dim el As Double, remain As Double, s As String, pct As Long
     el = Timer - t0
     If el < 0 Then el = el + 86400
-    s = "Price boards: step 2 of 2, car " & n & " of up to " & total
-    If total > 0 Then s = s & " (" & Int(100 * (n - 1) / total) & "%)"
+    s = "step 2 of 2, car " & n & " of up to " & total
+    pct = 8
+    If total > 0 Then pct = 8 + Int(92 * (n - 1) / total)
     If n > 3 Then
         remain = el / (n - 1) * (total - n + 1)
         s = s & ", about " & (Int(remain / 60) + 1) & " min left at most"
     End If
-    ProgressText = s & " (Esc stops)"
+    ProgressText = BarText(pct, s & " (Esc stops)")
 End Function
 
 ' Cache text without the entries that were blanked out, newest first.
