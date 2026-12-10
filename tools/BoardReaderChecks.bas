@@ -278,6 +278,8 @@ Private Function RunAll(ByVal includeCanary As Boolean) As String
     Check nRun, nFail, failLines, "sort: wrong reg on page listed", CStr(InStr(sk, "AB12CDE: the page shows reg") > 0), "True"
     Check nRun, nFail, failLines, "sort: unreadable page listed", CStr(InStr(sk, "BB22BBB: Could not read") > 0), "True"
     Check nRun, nFail, failLines, "sort: four skipped lines", CStr(UBound(Split(sk, vbLf)) + 1), "4"
+    Check nRun, nFail, failLines, "bar: half", BarText(50, "x"), "Price boards  " & String(10, ChrW(9608)) & String(10, ChrW(9617)) & "  50%  x"
+    Check nRun, nFail, failLines, "bar: clamps", CStr(InStr(BarText(250, "x"), "100%") > 0 And InStr(BarText(-5, "x"), " 0%") > 0), "True"
     FakeStop
     Check nRun, nFail, failLines, "pause is at least one second", CStr(PAUSE_MS >= 1000), "True"
     Check nRun, nFail, failLines, "no search address (list)", CStr(InStr(ListUrl("cars", 3), "search") = 0 And InStr(ListUrl("cars", 3), "?page=3") > 0), "True"

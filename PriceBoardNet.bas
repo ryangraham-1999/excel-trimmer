@@ -50,6 +50,19 @@ Public Sub ShowStatus(ByVal msg As String)
     DoEvents
 End Sub
 
+' "Price boards [#####-----] 50%  " + msg: a drawn bar of 20 blocks for pct 0 to 100 (full and
+' empty block characters; ASCII only in this file, so they come from ChrW).
+Public Function BarText(ByVal pct As Long, ByVal msg As String) As String
+    Dim n As Long, i As Long, b As String
+    If pct < 0 Then pct = 0
+    If pct > 100 Then pct = 100
+    n = pct \ 5
+    For i = 1 To 20
+        b = b & IIf(i <= n, ChrW(9608), ChrW(9617))
+    Next i
+    BarText = "Price boards  " & b & "  " & pct & "%  " & msg
+End Function
+
 Private Sub ArmEsc()
     Dim app As Object
     If armed Then Exit Sub
