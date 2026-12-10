@@ -6,6 +6,7 @@ Option Explicit
 ' add-in and Auto_Close when it unloads it. The keys are only set while the add-in is loaded.
 Public Const KEY_TRIM As String = "^+T"
 Public Const KEY_SELFTEST As String = "^+Y"
+Public Const KEY_BOARDTEST As String = "^+B"
 
 Private watcher As TrimmerWatch
 
@@ -15,6 +16,7 @@ Public Sub Auto_Open()
     watcher.Start
     Application.OnKey KEY_TRIM, "'" & ThisWorkbook.Name & "'!TrimStock"
     Application.OnKey KEY_SELFTEST, "'" & ThisWorkbook.Name & "'!RunSelfTest"
+    Application.OnKey KEY_BOARDTEST, "'" & ThisWorkbook.Name & "'!RunBoardSelfTest"
 End Sub
 
 Public Sub Auto_Close()
@@ -22,4 +24,5 @@ Public Sub Auto_Close()
     Set watcher = Nothing
     Application.OnKey KEY_TRIM
     Application.OnKey KEY_SELFTEST
+    Application.OnKey KEY_BOARDTEST
 End Sub

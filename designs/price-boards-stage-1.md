@@ -177,6 +177,34 @@ Roles: ryan decides; the designer writes designs and briefs; the builder builds 
 ## Stage log
 (filled in by the builder; newest first)
 
+### PB1 step b Code - layout, Word maker, self-test, key - 2026-12-10 14:30 UTC
+#### Contract - PB1 step b
+Done when (verbatim): runner passes with the BoardLines checks (and fails with the canary); the Word build check code is written and its canary builds a blue-price document in a dry compile (LibreOffice cannot run Word: the runner proves only that the module compiles and that every constant in 4.6 appears once, in PriceBoardLayout.bas). Measure and report the fit cost question of 4.6 as "not measured, needs Word" for ryan's PC run.
+Builds: `PriceBoardLayout.bas` (constants + `BoardLines`), `PriceBoardWord.bas` (`MakeBoardDocument`, `BuildBoardDocument`), `PriceBoardSelfTest.bas` (`BoardSelfTestResult`, `RunBoardSelfTest`, `RunBoardSelfTestWithCanary`), key `^+B` in `TrimmerKeys.bas`, BoardLines checks in `tools/BoardReaderChecks.bas`, `tools/check-board-layout.py`, runner update.
+Do-not items that apply: do not compare Word with values worked out by the same code (texts come from fixtures); do not save the Word file; do not close it after a pass; no VBScript.RegExp/MSXML/WinHttp/internet; do not edit Trimmer.bas, TrimmerSelfTest.bas, TrimmerTestData.bas, selftest.ps1; do not hand-edit PriceBoardTestData.bas; no tidying of the name.
+Terms: board, board lines, reading, fixture (section 2).
+Out of scope: install.ps1, README, CI workflow, check-install-list.sh, stage log (step c); fetching pages, Excel cells (stages 2, 3).
+Open choices left to me: see Chosen.
+#### Self-audit - PB1 step b
+| Design says | Where | Evidence |
+| BoardLines 4.5 (price + " + VAT", name as read, reg + 8 spaces + miles; <20 Delivery miles) | PriceBoardLayout.bas BoardLines | BoardReaderChecks: 7 fixtures' line1-3, miles 0/19/20/1,234, vat on/off: runner BOARDS PASS 396/396 |
+| 4.6 page, fonts, sizes, colour, spacing, fit rule | PriceBoardLayout constants; PriceBoardWord BuildBoardDocument | check-board-layout.py: each constant defined once, no literal layout values in Word/SelfTest (proved to fail: duplicate constant and literal `.Size = 22` both reported) |
+| Word not started -> problem "Word could not be started." | BuildBoardDocument | code only (needs Word) |
+| Fit lowers name only, 36 down by 2 to 20, flag text | BuildBoardDocument | code only (needs Word) |
+| Self-test builds 3 boards from fixtures' EXPECTED readings, reads back sections, pages, text, bold, size, colour | PriceBoardSelfTest BoardSelfTestResult | compiles in LibreOffice (dry compile, merged with the other modules); not run (needs Word) |
+| Canary builds blue price and must fail | BoardSelfTestResult(True), RunBoardSelfTestWithCanary | compiles; not run (needs Word) |
+| Key Ctrl+Shift+B | TrimmerKeys.bas KEY_BOARDTEST, Auto_Open/Auto_Close | git diff: 3 added lines |
+| Syntax error in Word module is caught | runner dry compile | broke PriceBoardWord.bas on purpose: "no result from LibreOffice (compile error...)" then restored |
+| Do-not: no save, no close after pass | PriceBoardSelfTest | only `doc.Close False` is under `If includeCanary` |
+| Do-not: files not to edit | git diff --stat | only TrimmerKeys.bas, tools/BoardReaderChecks.bas, tools/run-board-tests.sh changed, plus new files |
+| Done when | passed | `BOARDS PASS 396/396`; canary run `BOARDS FAIL 3 of 398` |
+#### Note - PB1 step b
+Built:       as listed in the contract.
+Check:       `tools/run-board-tests.sh` -> `BOARDS PASS 396/396`; `tools/run-board-tests.sh canary` -> `BOARDS FAIL 3 of 398`. Fit cost for 3 and 50 boards: not measured, needs Word.
+Chosen:      BuildBoardDocument(cars, count, problem, priceColour) is a public helper so the canary can pass blue; a non-numeric mileage (the reader never returns one) prints "<text> Miles", never "Delivery miles"; self-test strips Chr(13) and Chr(12) (section break) from paragraph text before comparing; section/paragraph text is inserted with InsertAfter before the final paragraph mark, section break inserted before it. The runner now merges the Word and self-test modules into the LibreOffice compile and adds `tools/check-board-layout.py` to the summary line.
+Next needs:  step c adds all five new modules plus PriceBoardTestData.bas to install.ps1 (the self-test calls FixtureExpected, FixtureName, RealFixtureCount). Word-only code (BuildBoardDocument paragraph indexing after a section break, Repaginate/ComputeStatistics fit loop) is untested until ryan presses Ctrl+Shift+B.
+Found:       none
+
 ### PB1 step a Code - fixtures, generator and reader - 2026-12-10 13:41 UTC
 #### Contract - PB1 step a
 Done when (verbatim): `run-board-tests.sh` prints `BOARDS PASS n/n` for the reader checks and `BOARDS FAIL` (canary reported) when run with the canary on. Adding a fixture file and re-running the generator picks it up with no code change.
