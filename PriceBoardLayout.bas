@@ -27,13 +27,14 @@ Public Const BOARD_REG_GAP As String = "        "   ' eight spaces between reg a
 Public Const BOARD_DELIVERY_BELOW As Long = 20      ' mileage under this prints "Delivery miles" (P5)
 
 ' Board lines of one car (design 4.5). line1 = price (+ " + VAT" when the page wrote it),
-' line2 = name exactly as read, line3 = reg, eight spaces, mileage text.
+' line2 = year (when the page has one), a space, then the name exactly as read, line3 = reg, eight spaces, mileage text.
 Public Sub BoardLines(ByRef car As CarReading, ByRef line1 As String, _
         ByRef line2 As String, ByRef line3 As String)
     Dim digits As String, mileText As String
     line1 = car.Price
     If Len(car.VatNote) > 0 Then line1 = line1 & " " & car.VatNote
     line2 = car.Name
+    If Len(car.Year) > 0 Then line2 = car.Year & " " & car.Name
     digits = Replace(car.Mileage, ",", "")
     If Len(digits) > 0 And IsNumeric(digits) Then
         If CDbl(digits) < BOARD_DELIVERY_BELOW Then
