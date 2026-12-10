@@ -11,6 +11,7 @@ Public Const PAUSE_MS As Long = 1000
 Public Const RETRY_WAIT_MS As Long = 5000
 
 Private requestsMade As Long
+Private useGzip As Boolean
 Private stopFlag As Boolean
 Private armed As Boolean
 
@@ -23,19 +24,30 @@ Public Function CarUrl(ByVal kind As String, ByVal num As String) As String
 End Function
 
 Public Sub NetStartRun()
-    requestsMade = 0: stopFlag = False
+    requestsMade = 0: stopFlag = False: useGzip = True
 End Sub
 
 Public Function StopRequested() As Boolean
     StopRequested = stopFlag
 End Function
 
+' Shows msg where you can see it: the status bar (bottom), the Excel window's title bar (top)
+' and an hourglass pointer. "" puts everything back. DoEvents lets Excel redraw.
 Public Sub ShowStatus(ByVal msg As String)
     Dim app As Object
     If FakeActive() Then Exit Sub
     On Error Resume Next
     Set app = Application
-    app.StatusBar = IIf(Len(msg) > 0, msg, False)
+    If Len(msg) > 0 Then
+        app.StatusBar = msg
+        app.Caption = msg
+        app.Cursor = 2            ' xlWait
+    Else
+        app.StatusBar = False
+        app.Caption = Empty
+        app.Cursor = -4143        ' xlDefault
+    End If
+    DoEvents
 End Sub
 
 Private Sub ArmEsc()
@@ -81,6 +93,7 @@ Public Function FetchPage(ByVal url As String, ByRef problem As String) As Strin
             If req Is Nothing Then Set req = CreateObject("MSXML2.XMLHTTP")
             req.Open "GET", url, False
             req.setRequestHeader "User-Agent", "TrimmerPriceBoards (Excel add-in)"
+            If useGzip Then req.setRequestHeader "Accept-Encoding", "gzip, deflate"
             req.send
             If Err.Number <> 0 Then
                 problem = "network: " & Err.Description: Err.Clear
@@ -88,6 +101,16 @@ Public Function FetchPage(ByVal url As String, ByRef problem As String) As Strin
                 st = req.Status
                 If st = 200 Then
                     body = req.responseText
+                    ' Compressed pages are about 8 times smaller. If Excel hands the page back
+                    ' still compressed (no "<" near the start), stop asking for compression and
+                    ' read this page again plainly.
+                    If useGzip And InStr(1, Left$(body, 300), "<", vbBinaryCompare) = 0 Then
+                        useGzip = False
+                        req.Open "GET", url, False
+                        req.setRequestHeader "User-Agent", "TrimmerPriceBoards (Excel add-in)"
+                        req.send
+                        body = req.responseText
+                    End If
                 ElseIf st = 404 Or st = 410 Then
                     problem = "gone"
                 Else
