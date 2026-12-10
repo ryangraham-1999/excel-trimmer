@@ -50,6 +50,33 @@
         $wb = $xl.Workbooks.Add()
         try { foreach ($m in $modules) { [void]$wb.VBProject.VBComponents.Import((Join-Path $work $m)) } }
         catch { Say 'Excel refused to load the trimmer code. Close Excel completely, then run the line again.'; return }
+        # Report for ryan: which modules are really inside the add-in, which keys have their macro, and a code ID
+        # (the same text hash of the downloaded files each time the files are the same). Never stops the install.
+        $report = @()
+        try {
+            $inside = @(); foreach ($c in $wb.VBProject.VBComponents) { $inside += $c.Name }
+            foreach ($m in $modules) {
+                $n = [IO.Path]::GetFileNameWithoutExtension($m)
+                if ($inside -contains $n) { $report += ('  OK      ' + $m) } else { $report += ('  FAILED  ' + $m + ' (not inside the add-in)') }
+            }
+            $report += ''
+            $keyList = @(
+                @('Ctrl+Shift+T', 'Trimmer', 'TrimStock', 'trim the open Keyloop export'),
+                @('Ctrl+Shift+Y', 'TrimmerSelfTest', 'RunSelfTest', 'trimmer self-test'),
+                @('Ctrl+Shift+B', 'PriceBoardSelfTest', 'RunBoardSelfTest', 'price board self-test (3 test boards in Word)'),
+                @('Ctrl+Shift+K', 'PriceBoardFindKey', 'RunFindCars', 'find car pages for the selected regs'))
+            foreach ($k in $keyList) {
+                $has = $false
+                try { $cm = $wb.VBProject.VBComponents.Item($k[1]).CodeModule; $has = ($cm.Lines(1, $cm.CountOfLines) -match ('Sub ' + $k[2] + '\b')) } catch { }
+                if ($has) { $report += ('  OK      ' + $k[0] + '  ' + $k[3]) } else { $report += ('  FAILED  ' + $k[0] + '  ' + $k[3] + ' (macro missing)') }
+            }
+            $ms = New-Object System.IO.MemoryStream
+            foreach ($m in $modules) { $b = [IO.File]::ReadAllBytes((Join-Path $work $m)); $ms.Write($b, 0, $b.Length) }
+            $sha = [Security.Cryptography.SHA256]::Create()
+            $id = ([BitConverter]::ToString($sha.ComputeHash($ms.ToArray())) -replace '-', '').Substring(0, 8).ToLower()
+            $report += ''
+            $report += ('  Code ID ' + $id + ' (same ID = same code as the coordinator checked)')
+        } catch { $report += ('  (could not check the modules: ' + $_.Exception.Message + ')') }
         $wb.Title = 'Excel Trimmer'
         if (-not (Test-Path $addInFolder)) { New-Item -ItemType Directory -Path $addInFolder | Out-Null }
         $wb.SaveAs($target, 55)
@@ -63,7 +90,9 @@
         foreach ($a in @($xl.AddIns)) { if ($a.Name -eq $addInName -and $a.Installed) { $isOn = $true } }
         $keep.Close($false)
         if (-not $isOn) { Say ('the add-in was saved to ' + $target + ' but Excel did not switch it on. Tell the coordinator.'); return }
-        Say 'installed. Close every Excel window, open the Keyloop export again, then press Ctrl+Shift+T to trim it (Ctrl+Shift+Y runs the self-test, Ctrl+Shift+B makes 3 test price boards in Word).'
+        Say 'installed. Close every Excel window, open the Keyloop export again, then press Ctrl+Shift+T to trim it (Ctrl+Shift+Y runs the self-test, Ctrl+Shift+B makes 3 test price boards in Word, Ctrl+Shift+K finds car pages for selected regs).'
+        Write-Host 'Trimmer: what was installed:'
+        foreach ($line in $report) { Write-Host $line }
     }
     catch { Say ('stopped: ' + $_.Exception.Message + ' (' + $_.InvocationInfo.Line.Trim() + ') If the trimmer is already installed, close every Excel window and run the line again.') }
     finally {
