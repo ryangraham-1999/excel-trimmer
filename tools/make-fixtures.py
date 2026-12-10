@@ -191,6 +191,16 @@ def main():
     out += ["' Replaces len characters of h from position start (1-based) with rep.",
             "Private Function Splice(ByVal h As String, ByVal start As Long, ByVal n As Long, ByVal rep As String) As String",
             "    Splice = Left$(h, start - 1) & rep & Mid$(h, start + n)", "End Function", ""]
+    # stage 2 (design 7): list page extracts in fixtures/lists/<name>.html + .expected
+    lists = sorted(p.stem for p in (FIX / "lists").glob("*.html"))
+    out += ["Public Function ListPageCount() As Long", "    ListPageCount = %d" % len(lists),
+            "End Function", ""]
+    for fn, ext in (("ListPageName", None), ("ListPageHtml", ".html"), ("ListPageExpected", ".expected")):
+        out += ["Public Function %s(ByVal i As Long) As String" % fn, "    Select Case i"]
+        for i, n in enumerate(lists):
+            val = n if ext is None else (FIX / "lists" / (n + ext)).read_text(encoding="utf-8").rstrip("\n")
+            out.append("    Case %d: %s = %s" % (i, fn, vb_str(val)))
+        out += ["    End Select", "End Function", ""]
     for i, (n, html, exp) in enumerate(reals):
         out += vb_build("Html%d" % i, html)
     OUT.write_text("\r\n".join(out) + "\r\n", encoding="ascii", newline="")

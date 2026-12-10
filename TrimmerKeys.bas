@@ -7,6 +7,7 @@ Option Explicit
 Public Const KEY_TRIM As String = "^+T"
 Public Const KEY_SELFTEST As String = "^+Y"
 Public Const KEY_BOARDTEST As String = "^+B"
+Public Const KEY_FINDCARS As String = "^+F"
 
 Private watcher As TrimmerWatch
 
@@ -17,6 +18,7 @@ Public Sub Auto_Open()
     Application.OnKey KEY_TRIM, "'" & ThisWorkbook.Name & "'!TrimStock"
     Application.OnKey KEY_SELFTEST, "'" & ThisWorkbook.Name & "'!RunSelfTest"
     Application.OnKey KEY_BOARDTEST, "'" & ThisWorkbook.Name & "'!RunBoardSelfTest"
+    Application.OnKey KEY_FINDCARS, "'" & ThisWorkbook.Name & "'!RunFindCars"
 End Sub
 
 Public Sub Auto_Close()
@@ -25,4 +27,5 @@ Public Sub Auto_Close()
     Application.OnKey KEY_TRIM
     Application.OnKey KEY_SELFTEST
     Application.OnKey KEY_BOARDTEST
+    Application.OnKey KEY_FINDCARS
 End Sub
