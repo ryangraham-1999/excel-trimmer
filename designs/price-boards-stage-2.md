@@ -10,7 +10,7 @@ NOT verified: Word/Excel/VBA behaviour of the web request (no Windows in the clo
 Designer choices for ryan to confirm (each is built as written unless ryan says otherwise):
 - D1 Cache file: `%APPDATA%\TrimmerPriceBoards\regcache.txt` (per Windows user, survives add-in updates, not in OneDrive or the repo). If the folder cannot be written the run still works, without a cache, and says so.
 - D2 While it runs, Excel's status bar shows "Price boards: looking up cars 123 of about 447" and the user can press Esc to stop. A stop is not an error: everything found so far is kept in the cache (saved every 20 car pages and at the end).
-- D3 If every asked reg is already in the cache, NO list page is read and NO car page is opened here (stage 3 opens the car page anyway, and reports a car that has gone). The list pages are read only when at least one reg is not in the cache.
+- D3 (CHANGED 10 Dec, ryan: info may be updated, so never use stale data) The cache only remembers WHICH PAGE a reg was on, to skip the scan. Every run opens each asked car's page fresh, one request per reg, reads the reg from it, and hands the fresh page text on to stage 3 for price, name and mileage. Nothing about price, name or mileage is ever cached. If the cached page is gone (the site answers not-found) or shows a different reg, that cache entry is dropped and the reg is looked for by the scan. List pages are read only for regs whose cached page failed or that were never cached.
 - D4 A made-up or sold reg is "not found" only after the whole list has been read and every listed car's reg is known. It is listed, never guessed.
 - D5 Network trouble: one retry after 5 s per request; a second failure stops the run with "could not reach the site", cache kept, regs not yet resolved listed as "not looked up" (a different reason from "not found").
 - D6 Key: no new key in this stage. A new line is added to the Ctrl+Shift+B self-test (offline checks). A second key, Ctrl+Shift+F, finds the regs currently selected and shows the results in a message box (the live check ryan runs on his PC); stage 3 replaces it with the real key.
@@ -37,12 +37,12 @@ Must not: read price, name or mileage (stage 1's reader does that), make boards,
 ## 4. The design
 ### 4.1 The method, in order
 1. Normalise every asked reg (NormaliseReg), drop blanks, keep the first of duplicates.
-2. Load the cache. Every asked reg found in the cache result is resolved (D3). If all are resolved: stop here.
+2. Load the cache. For each asked reg that has a cache entry, open that car page NOW (always fresh, D3) and run `RegFromCarPage`. Same reg: resolved, and the fresh page text is kept in the result. Page gone, or a different reg, or no reg: drop the entry and treat the reg as unresolved. If all are resolved: stop here (no list pages read).
 3. Read the list pages: kind "cars" page 1, 2, ... until a page returns NO addresses (or 60 pages, safety cap); then the same for "vans". Merge into the listing, de-duplicate by web number, sort by web number DESCENDING (newest first, cars and vans together).
 4. Prune the cache: remove entries whose web number is not in the listing (sold cars).
-5. Unknown cars = listing minus cache. Go down that list in order: fetch the car page, `RegFromCarPage`, add (number, reg) to the cache, and if the reg is one asked for, mark it found. STOP as soon as every asked reg is resolved. Save the cache every 20 pages and at the end (also on Esc and on error).
+5. Unknown cars = listing minus cache. Go down that list in order: fetch the car page, `RegFromCarPage`, add (number, reg) to the cache, and if the reg is one asked for, mark it found and keep that page text in the result. STOP as soon as every asked reg is resolved. Save the cache every 20 pages and at the end (also on Esc and on error).
 6. Every asked reg still unresolved when the unknown cars run out is "not found". On Esc or a network failure (D5) they are "not looked up".
-7. One more safety: when a cached reg is used (step 2), nothing else is checked here. Stage 3's reader compares the page's reg with the asked reg and refuses a board on a mismatch; a mismatch there is reported as "cache out of date", and stage 3 deletes that cache entry. (Stage 2 provides `CacheDrop(number)` for that.)
+7. Stage 3's reader still compares the page's reg with the asked reg (the `Registration` text against the body class) and refuses a board on a mismatch. A result always carries the page text fetched in THIS run, so stage 3 does not open the page a second time.
 
 ### 4.2 Reading addresses from a list page (`ParseListPage`)
 Search the text for `used-cars\/` or `used-vans\/` (a backslash then a slash, as the JSON escapes it) followed by exactly 8 digits then `-`. Also accept the unescaped `used-cars/` form. Return (kind, number) pairs, de-duplicated, in page order. Nothing is read from anywhere else.
@@ -57,8 +57,8 @@ Plain text, one line per car: `<web number><TAB><reg><TAB><kind>` then LF, sorte
 ### 4.5 Costs (worked through)
 - First run, worst case (reg not on the site, or the oldest car): list pages about 29 + 8 + 2 empty ones = about 40 requests, then up to about 447 car pages: about 490 requests at 1 s pause plus about 0.9 s transfer = about 15 minutes. ryan accepts about 14.
 - Later run, a reg that is new on the site: list pages about 40 requests (about 1.3 minutes) + only the cars not in the cache (newest first, so usually a few).
-- Later run, all regs cached: 0 requests (D3).
-- Later run, a made-up reg: about 40 list requests + new cars only (about 1.3 minutes), NOT a full rescan, because the cache already covers every listed car.
+- Later run, all regs cached: exactly one car-page request per reg (about 2 s each), no list pages (D3).
+- Later run, a made-up reg: about 40 list requests + new cars only (about 1.3 minutes), NOT a full rescan, because the cache already covers every listed car. A reg whose cached page has been replaced is dropped and found by the scan the same way.
 - The cache never grows past the listing (pruned each time the list is read): about 450 lines, about 12 KB.
 - Extremes: 0 regs asked: return at once, no request. 200 regs asked: same as the first-run worst case (the scan is one pass, not one per reg). A site with 0 cars (outage or changed markup): the listing is empty; the finder stops with "the site returned no cars: check the website", does NOT prune the cache.
 
@@ -75,7 +75,7 @@ All use the fake site (no internet). Each check must fail in canary mode.
 3. NormaliseReg: "fsz 7417", " FSZ7417 ", "fsz-7417" all give FSZ7417.
 4. Cache round trip: CacheFormat then CacheParse returns the same; garbage lines skipped; empty text gives empty.
 5. FindCarPages with the fake site (about 12 cars across 3 list pages, 2 of them vans): a reg of the oldest car is found and ALL cars were opened; a reg of the newest car is found after exactly 1 car page; two regs: stops after the older one; a made-up reg: "not found" after all cars opened; typed with a space finds the same car.
-6. Cache use: a second FindCarPages with the cache from check 5 opens 0 car pages for a cached reg and reads 0 list pages (D3); for a made-up reg it reads the list pages and opens 0 car pages; after the fake site gains one newer car, it opens exactly that 1.
+6. Cache use: a second FindCarPages with the cache from check 5 opens exactly 1 car page per cached reg (fresh, with the page text in the result, and a changed price in the fake page shows up in the result) and reads 0 list pages (D3); a cached entry whose fake page is gone or shows another reg is dropped and the reg is found by the scan; for a made-up reg it reads the list pages and opens 0 car pages; after the fake site gains one newer car, it opens exactly that 1.
 7. Pruning: a cache entry for a car not in the listing is removed; an EMPTY listing leaves the cache unchanged and reports the error.
 8. Pause: the fake site records requests; `FetchPage` is asked to wait 1 s between calls (the check reads the wait counter, it does not really wait).
 9. Network failure: the fake site fails twice for one URL: run stops, cache keeps the cars read so far, remaining regs say "not looked up".
@@ -108,6 +108,7 @@ Nothing replaced. Stage 1's key and self-test still work; `git diff --stat` at s
 - Do not return a guess for a reg that was not found; do not use a near match.
 - Do not hard-code the fixture web numbers or regs in the finder. Would it still work on any other car? Test with fake cars that appear in no stage 1 fixture.
 - Do not use WinHttp, PowerShell, or any reference that needs installing; do not put internet calls outside `PriceBoardNet.bas`.
+- Do not return cached price, name or mileage, and do not skip opening the car page because the cache knows the reg.
 - Do not commit a whole list page or car page, or the real cache file.
 - Do not edit Trimmer.bas, stage 1 modules or `PriceBoardTestData.bas` by hand.
 - Do not start stage 3 (reading cells, making the Word file).
