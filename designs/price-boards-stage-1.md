@@ -7,11 +7,11 @@ NOT verified: how the site marks up a car with a SINGLE price (only a Now+Was pa
 | P1 | (SETTLED 10 Dec) Test pages: ryan said to pick cars from the site myself. The site's used-cars and used-vans list pages carry the address of each car's page in their own HTML, so 7 real pages were read once each (list in 7.3) | - | step a | done |
 | P2 | (SETTLED 10 Dec) Single price: the Trafic van page has `price-now` and no `price-was`. Same rule works | - | 4.2 | done |
 | P3 | ryan's real fonts and sizes | no .docx yet; matched to the van photo | step b | when ryan sends the .docx; swap the constants in 4.6 |
-| P4 | What is on the name line: the site's own variant text is long ("2.0 dCi Blue LL30 Extra Sport Crew Van Double Cab 6dr Diesel Manual L2 H1 Euro 6 (s/s) (150 ps)") while ryan's van board reads "RENAULT TRAFIC LL30 Blue dCi 150 Extra Sport Crew Van" (shorter, different order). Options: (a) site text as written, (b) the Veh Description from the trimmer sheet's row for that reg | the board's wording does not match the site's | step a/b (4.2, 4.5) | PB1.2 |
-| P5 | (SETTLED 10 Dec, ryan) "Delivery miles" is printed when the mileage is less than 20, and when the site's mileage field is empty (Dacia Spring page; empty is not in ryan's words, so it follows the same board: designer choice) | - | 4.2, 4.5 | done |
+| P4 | (SETTLED 10 Dec, ryan's photo) The name line is the short description line the page shows under "Nationwide delivery available" (`<div class="description ..."><p>DACIA DUSTER 1.0 TCe 100 Bi-Fuel Prestige 5dr</p>`), exactly as written, make and model already in capitals. ryan: "usually in the description but not always". When it is missing: NO board for that car and it is listed as "name missing" (designer choice, same rule as every missing field; the Nissan Juke page 20900623 is a real example). Open for ryan: the Trafic page writes "RENAULT TRAFIC LL30 Blue dCi 150 Extra Sport [Safety] Crew Van" but his own board has no "[Safety]": built as the site writes it unless he says to drop bracketed words | - | 4.2, 4.5 | done, except the [Safety] point (PB1.2) |
+| P5 | (SETTLED 10 Dec, ryan) "Delivery miles" is printed when the mileage is less than 20. A MISSING mileage is NOT delivery miles: the car is flagged ("mileage missing"), no board | - | 4.2, 4.5 | done |
 | P6 | (SETTLED 10 Dec) Vans: the page itself writes "+ VAT" after the price value; the board prints it only when the page does | - | 4.2, 4.5 | done |
 Designer choices for ryan to confirm (each is built as written unless ryan says otherwise):
-- D1 (changed 10 Dec) Line 2 of the board is the NAME: it says which car it is. Built like the van photo: the make and model in CAPITALS (ryan 10 Dec: no year, make in capitals), then the variant text (P4 decides whose wording). No year on the board (the van photo has none; the year is not even read: some pages show "2022(22)" and one has none).
+- D1 (changed 10 Dec, twice) Line 2 of the board is the NAME: it says which car it is. It is the page's short description line exactly as written (P4), e.g. "DACIA DUSTER 1.0 TCe 100 Bi-Fuel Prestige 5dr". No year on the board and none is read. The code never changes the case or wording of the name.
 - D2 (changed) Font Calibri bold, estimated from the van photo's proportions: price 60 pt, name 36 pt (shrinks to fit, 4.6), reg line 22 pt. The photo's font looks like Segoe UI or Aptos; Calibri is chosen because it is on every work PC. Swapped when P3 is settled.
 - D3 (changed) Price red RGB(255,0,0), name and reg line black, all centred left-right; A4 landscape, 1.5 cm margins; the board starts near the TOP of the page (as in the photo) with 60 pt of space above the price, not centred top-to-bottom.
 - D4 New key Ctrl+Shift+B runs the board self-test. The real "make boards" key comes in stage 3.
@@ -20,7 +20,7 @@ Designer choices for ryan to confirm (each is built as written unless ryan says 
 - D7 (new) The reg is printed as the site writes it, no space ("WXZ2097"), as in the van photo. The earlier space ("YNZ 7776") is dropped.
 
 ## 1. What this stage is for, and what it must not do
-For: two tested pieces inside the trimmer's add-in: (1) a reader that turns the HTML text of one car page into price, make, model, variant, reg and mileage, and (2) a Word maker that turns a list of those into one landscape file, a page per car, like ryan's board.
+For: two tested pieces inside the trimmer's add-in: (1) a reader that turns the HTML text of one car page into price, name, reg and mileage, and (2) a Word maker that turns a list of those into one landscape file, a page per car, like ryan's board.
 Must not: fetch anything from the internet (stage 2), read Excel cells (stage 3), change Trimmer.bas or how the trimmer or Ctrl+Shift+T/Y behave, save any file, guess a missing field, or tidy the name.
 
 ## 2. Vocabulary
@@ -33,7 +33,7 @@ Must not: fetch anything from the internet (stage 2), read Excel cells (stage 3)
 Use these words in code comments, README and reports.
 
 ## 3. Pieces (all new files, repo top level, same style as the trimmer: Option Explicit, ASCII only)
-- `PriceBoardReader.bas`: `Public Type CarReading` (Price, VatNote, Make, Model, Variant, Reg, Mileage, all String; VatNote is "+ VAT" or empty) and `Public Function ReadCarPage(ByVal html As String, ByRef car As CarReading) As String` (returns "" when all five fields were read, else one sentence naming each problem; on a problem the fields are cleared).
+- `PriceBoardReader.bas`: `Public Type CarReading` (Price, VatNote, Name, Reg, Mileage, all String; VatNote is "+ VAT" or empty) and `Public Function ReadCarPage(ByVal html As String, ByRef car As CarReading) As String` (returns "" when all five fields were read, else one sentence naming each problem; on a problem the fields are cleared).
 - `PriceBoardLayout.bas`: `BoardLines`, and the layout constants (D2/D3). No Word code. Testable in LibreOffice.
 - `PriceBoardWord.bas`: `Public Function MakeBoardDocument(cars() As CarReading, ByVal count As Long, ByRef problem As String) As Object` (late-bound Word: `As Object`, `CreateObject("Word.Application")`, numeric constants written out with a comment naming each). Returns the open, unsaved document or Nothing with `problem` set.
 - `PriceBoardSelfTest.bas`: `RunBoardSelfTest` (the Ctrl+Shift+B key), plus `BoardSelfTestResult(includeCanary)` which the LibreOffice runner calls.
@@ -49,28 +49,28 @@ Clean-up for every text read: decode `&amp; &quot; &#39; &#x27; &lt; &gt; &nbsp;
 
 ### 4.2 The five fields (markup seen on the Duster page, 6 Dec 2026)
 | field | where | Duster page gives |
-| make, model | `<span class="make">` and `<span class="model">` inside the `<h3>` that follows `class="title module vehicle-title` | Dacia, Duster |
-| variant | `<span class="variant">` in that same `<h3>` | New Duster Prestige 1.0 tCe 100 Bi-Fuel 5dr 4x2 |
+| name | the text of the first `<p>` inside `<div class="description module`, up to `</p>` (never the page title or the variant span) | DACIA DUSTER 1.0 TCe 100 Bi-Fuel Prestige 5dr |
 | price | `class="value">` text inside `<div class="price-now">`, kept exactly as the site writes it (the pound sign, commas, any pence). VatNote = "+ VAT" if the text between that value's `</span>` and the closing `</div>` contains "+ VAT" (seen on every van page: `<span class="value">£29,154</span> + VAT`) | £7,995 |
 | reg | the first `class="value__field">` after `<span class="label">Registration</span>`, upper-cased, spaces removed | FSZ7417 |
-| mileage | the first `class="value__field">` after `statistic-mileage`, digits and commas only, kept with its commas. EMPTY is allowed (new stock, Dacia Spring page): Mileage = "" and it is not a problem; the board then says "Delivery miles" (P5) | 71,136 |
+| mileage | the first `class="value__field">` after `statistic-mileage`, digits and commas only, kept with its commas. EMPTY is a problem, "mileage" not found (Dacia Spring page 21905663 has an empty field: real example) | 71,136 |
 Rules:
-1. make, model and variant must not be empty. price must start with the pound sign and contain a digit. mileage must be digits (with optional commas). reg must be 2 to 8 letters/digits. A field that fails its rule is "not found", never repaired.
+1. name must not be empty. price must start with the pound sign and contain a digit. mileage must be digits (with optional commas). reg must be 2 to 8 letters/digits. A field that fails its rule is "not found", never repaired.
 2. Cross-check: the page's body tag has a class `reg-<REG>` (`reg-FSZ7417`). If it exists and differs from the reg field, the reading fails with "reg on page does not match the page tag". If the tag is missing the reading still passes (the field stands alone).
 3. The Was price is never read.
 4. A car with no `price-now` block: P2. Until P2 is settled the reader reports "price not found" for it. Step a must not be built until P2 has been settled and this table amended.
-5. Problem text: one sentence, field names in the order price, make, model, variant, reg, mileage, e.g. "Could not read: price, mileage." Never partial boards: a car with any problem produces no board (stage 3 lists it).
+5. Problem text: one sentence, field names in the order price, name, reg, mileage, e.g. "Could not read: price, mileage." Never partial boards: a car with any problem produces no board (stage 3 lists it).
 
 ### 4.3 Worked example 1 (real): the Duster extract
-Input extract holds the h3 (year 2022, variant above), the price block (Now £7,995, Was £8,895, EUR guide €9,582), "Registration" row FSZ7417, mileage statistic 71,136, body tag `reg-FSZ7417`.
-Reading: Price `£7,995`, VatNote empty, Make `Dacia`, Model `Duster`, Variant `New Duster Prestige 1.0 tCe 100 Bi-Fuel 5dr 4x2`, Reg `FSZ7417`, Mileage `71,136`. Not £8,895, not €9,582.
-Board lines (D1, D7): `£7,995` / `DACIA DUSTER New Duster Prestige 1.0 tCe 100 Bi-Fuel 5dr 4x2` / `FSZ7417        71,136 Miles`.
+Input extract holds the description block, the price block (Now £7,995, Was £8,895, EUR guide €9,582), "Registration" row FSZ7417, mileage statistic 71,136, body tag `reg-FSZ7417`.
+Reading: Price `£7,995`, VatNote empty, Name `DACIA DUSTER 1.0 TCe 100 Bi-Fuel Prestige 5dr`, Reg `FSZ7417`, Mileage `71,136`. Not £8,895, not €9,582.
+Board lines (D1, D7): `£7,995` / `DACIA DUSTER 1.0 TCe 100 Bi-Fuel Prestige 5dr` / `FSZ7417        71,136 Miles`.
 
 ### 4.4 Worked example 2 (real: the Renault Trafic van page, web number 21631548)
-Price `£29,154`, VatNote `+ VAT`, make `Renault`, model `Trafic`, variant `2.0 dCi Blue LL30 Extra Sport Crew Van Double Cab 6dr Diesel Manual L2 H1 Euro 6 (s/s) (150 ps)`, reg `UXZ7703`, mileage `26,125`. Board lines (P4 option a): `£29,154 + VAT` / `RENAULT TRAFIC 2.0 dCi Blue LL30 Extra Sport Crew Van Double Cab 6dr Diesel Manual L2 H1 Euro 6 (s/s) (150 ps)` / `UXZ7703        26,125 Miles`. ryan's own board for another van reads `£26,995 + VAT` / `RENAULT TRAFIC LL30 Blue dCi 150 Extra Sport Crew Van` / `WXZ2097        Delivery miles` (not a fixture). The long name above wraps to 3 lines at 36 pt; that is why P4 matters.
+Price `£29,154`, VatNote `+ VAT`, name `RENAULT TRAFIC LL30 Blue dCi 150 Extra Sport [Safety] Crew Van`, reg `UXZ7703`, mileage `26,125`. Board lines: `£29,154 + VAT` / `RENAULT TRAFIC LL30 Blue dCi 150 Extra Sport [Safety] Crew Van` / `UXZ7703        26,125 Miles`. (ryan's own board for another van reads `£26,995 + VAT` / `RENAULT TRAFIC LL30 Blue dCi 150 Extra Sport Crew Van` / `WXZ2097        Delivery miles`; no "[Safety]".)
+Worked example 3 (real, fails on purpose): Nissan Juke 20900623 has no description block: problem `Could not read: name.` and no board. Dacia Spring 21905663 has an empty mileage: `Could not read: mileage.`
 
 ### 4.5 Board lines
-`BoardLines(car, line1, line2, line3)`: line1 = Price, followed by " + VAT" when VatNote is set; line2 = UCase(Make) & " " & UCase(Model) & " " & Variant (single spaces, nothing else changed: D1); line3 = Reg exactly as read & eight spaces & mileage text, where mileage text = Mileage & " Miles", or "Delivery miles" when Mileage is empty or its number is less than 20 (P5; 20 itself prints "20 Miles"). The year is neither read nor printed.
+`BoardLines(car, line1, line2, line3)`: line1 = Price, followed by " + VAT" when VatNote is set; line2 = Name exactly as read (D1); line3 = Reg exactly as read & eight spaces & mileage text, where mileage text = Mileage & " Miles", or "Delivery miles" when the mileage number is less than 20 (P5; 20 prints "20 Miles"; 0 prints "Delivery miles"). The year is neither read nor printed.
 
 ### 4.6 The Word file
 Page: A4 (paper size 7), landscape (orientation 1), margins 1.5 cm (42.5 pt). One section per car (section break, next page = 2), each section top-aligned (0). Three paragraphs per section, centred (1), bold, Calibri, 60 pt space before the first only, 6 pt after the first two:
@@ -99,29 +99,29 @@ CI: add `.github/workflows/boards.yml` that installs LibreOffice on ubuntu-lates
 
 ## 7. Fixtures
 ### 7.1 Taking an extract
-The builder reads each page ryan lists (P1) ONCE, and keeps only these pieces, in their original order and markup: the `<body class="...">` open tag (only its `reg-XXXXXXX` class kept), the `<h3>` of the vehicle title, the `<div class="price module ...">` block with its `price-now` and `price-was` divs, the `Registration` row, the `statistic-mileage` block. Everything else, including images, the EUR price and any dealer details, is dropped. Do not commit a whole page. Name files `fixtures/<short-name>.html`, e.g. `duster-now-was.html`.
+The builder reads each page ryan lists (P1) ONCE, and keeps only these pieces, in their original order and markup: the `<body class="...">` open tag (only its `reg-XXXXXXX` class kept), the `<div class="description module` block, the `<div class="price module ...">` block with its `price-now` and `price-was` divs, the `Registration` row, the `statistic-mileage` block. Everything else, including images, the EUR price and any dealer details, is dropped. Do not commit a whole page. Name files `fixtures/<short-name>.html`, e.g. `duster-now-was.html`.
 ### 7.2 The expected file
-One `key=value` per line: `price`, `year`, `make`, `model`, `variant`, `reg`, `mileage`, `line1`, `line2`, `line3`, or `problem=` for a page that must fail. The expected values are typed from the live page by the builder, not produced by running the reader.
+One `key=value` per line: `price`, `name`, `reg`, `mileage`, `line1`, `line2`, `line3`, or `problem=` for a page that must fail. The expected values are typed from the live page by the builder, not produced by running the reader.
 ### 7.3 The set: 7 real pages (all read once each on 10 Dec 2026; web number, what it covers)
 | web number | page | covers |
 | 21844695 | Dacia Duster, used-cars | Now+Was, NI-style reg FSZ7417 |
 | 21631548 | Renault Trafic, used-vans | single price, "+ VAT", NI-style reg UXZ7703 |
 | 21748932 | Ford Transit Custom, used-vans | Now+Was with "+ VAT" on both, GB reg RX24CWU, year "2024(24)" |
-| 20900623 | Nissan Juke, used-cars | Now+Was, GB reg MJ22GKX, year "2022(22)" |
+| 20900623 | Nissan Juke, used-cars | Now+Was, GB reg MJ22GKX, NO description line (must fail "name") |
 | 21854955 | Renault Clio, used-cars | Now+Was, NI-style reg RGZ7322 |
-| 21905663 | Dacia Spring cargo, used-cars | no year span, empty mileage, reg field "128211", "+ VAT" |
+| 21905663 | Dacia Spring cargo, used-cars | empty mileage (must fail "mileage"), reg field "128211", "+ VAT" |
 | 21882022 | Ford Kuga, used-cars | Now+Was, NI-style reg LGZ7997 |
 Addresses: the builder takes each page's address from the site's own used-cars / used-vans list page HTML (it holds a `"url":` for each car); never guess an address. If a page no longer exists, replace it with another car from the same list page that covers the same thing. The damaged copies and the tag-mismatch copy are made BY `make-fixtures.py` from these real extracts.
 
 ## 8. Build order (one step = one session)
-a. Fixtures, generator and reader. Waits on: P4 (name wording).
+a. Fixtures, generator and reader. Waits on: ryan's yes to start (and his word on "[Safety]", P4).
    Does: take the extracts (7.1), write the expected files, `make-fixtures.py` -> `PriceBoardTestData.bas`, `PriceBoardReader.bas`, the reader and damaged-page checks in `run-board-tests.sh`, with canary.
    Done when: `run-board-tests.sh` prints `BOARDS PASS n/n` for the reader checks and `BOARDS FAIL` (canary reported) when run with the canary on. Adding a fixture file and re-running the generator picks it up with no code change.
    Reads: 1, 2, 3, 4.1, 4.2, 4.3, 6, 7.
 b. Layout and Word maker, self-test, key. Waits on: nothing (P3 constants as in D2/D3).
    Does: `PriceBoardLayout.bas` (+ BoardLines checks in the runner), `PriceBoardWord.bas`, `PriceBoardSelfTest.bas`, key in `TrimmerKeys.bas`.
    Done when: runner passes with the BoardLines checks (and fails with the canary); the Word build check code is written and its canary builds a blue-price document in a dry compile (LibreOffice cannot run Word: the runner proves only that the module compiles and that every constant in 4.6 appears once, in PriceBoardLayout.bas). Measure and report the fit cost question of 4.6 as "not measured, needs Word" for ryan's PC run.
-   Reads: 1, 2, 3, 4.4, 4.5, 4.6, 6. Waits on: P4.
+   Reads: 1, 2, 3, 4.4, 4.5, 4.6, 6.
 c. Install, README, CI, full check and stage log.
    Does: install.ps1 module list; README section "Price boards" (key Ctrl+Shift+B, what the box says, what to do); `.github/workflows/boards.yml`; run CI; stage log entry in the PR description and `designs/price-boards-stage-1.md` "Stage log" section.
    Done when: CI green; the install line downloads all the new modules (check each raw file URL answers 200 after merge: ryan merges, not the builder); a script `tools/check-install-list.sh` confirms every `PriceBoard*.bas` in the repo appears in install.ps1's `$modules` and every name in `$modules` exists as a file.
@@ -136,7 +136,7 @@ Nothing is replaced or removed. The trimmer's keys and self-test are untouched. 
 - Do not read a field from anywhere except its own marker (for example the first `£` in the page, or the page title).
 - Do not read or print the Was price, and do not fall back to it when the Now price is missing.
 - Do not fill a missing field with a default, an empty string board or "N/A".
-- Do not tidy or shorten the name or change its words; only the make and model are put in capitals (D1); decode entities only.
+- Do not tidy, shorten, re-case or re-word the name, and do not build it from the title or variant when the description is missing; decode entities only.
 - Do not use `VBScript.RegExp`, `MSXML`, `WinHttp` or any internet call in this stage.
 - Do not commit a full car page, an image, a phone number, an email or a dealer address.
 - Do not edit Trimmer.bas, TrimmerSelfTest.bas, TrimmerTestData.bas or selftest.ps1.
@@ -163,3 +163,5 @@ Amendment 10 Dec 2026: ryan's van photo and answers. Why: the real board has no 
 Amendment 10 Dec 2026 (second): ryan said to pick test cars from the site. Read the used-cars and used-vans list pages once each (they carry car page addresses in their own HTML) and 6 more car pages once each. Findings: vans write "+ VAT" after the price; a single-price page has only `price-now`; year can be "2022(22)" or missing so it is no longer read; empty mileage on new stock; site variant text is long and differs from ryan's board wording (P4). Change: P1, P2, P6 settled; P4, P5 reworded; 4.2, 4.4, 4.5, 7.3 updated. Effect: nothing built yet.
 
 Amendment 10 Dec 2026 (third): ryan: no year in the title, make in capitals; "Delivery miles" under 20 miles; price wording (such as + VAT) exactly as the website shows it. Change: P5 settled (under 20, or empty); D1 confirmed; 4.5 mileage rule. P4 (name wording, option a or b) is still open: it was asked after these answers. Effect: nothing built yet.
+
+Amendment 10 Dec 2026 (fourth): ryan's photo and reply: the name is the page's short description line; missing mileage is flagged, never "Delivery miles" (that is for under 20 miles only). Change: CarReading now Price, VatNote, Name, Reg, Mileage; 4.2 to 4.5, 7 and P4, P5 rewritten. Effect: nothing built yet.
