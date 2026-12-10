@@ -8,10 +8,10 @@ NOT verified: how the site marks up a car with a SINGLE price (only a Now+Was pa
 | P2 | (SETTLED 10 Dec) Single price: the Trafic van page has `price-now` and no `price-was`. Same rule works | - | 4.2 | done |
 | P3 | ryan's real fonts and sizes | no .docx yet; matched to the van photo | step b | when ryan sends the .docx; swap the constants in 4.6 |
 | P4 | What is on the name line: the site's own variant text is long ("2.0 dCi Blue LL30 Extra Sport Crew Van Double Cab 6dr Diesel Manual L2 H1 Euro 6 (s/s) (150 ps)") while ryan's van board reads "RENAULT TRAFIC LL30 Blue dCi 150 Extra Sport Crew Van" (shorter, different order). Options: (a) site text as written, (b) the Veh Description from the trimmer sheet's row for that reg | the board's wording does not match the site's | step a/b (4.2, 4.5) | PB1.2 |
-| P5 | (PART SETTLED) "Delivery miles": the one new-stock page read (Dacia Spring) has an EMPTY mileage field. Provisional rule: empty mileage prints "Delivery miles" | only one example; ryan to confirm | step a/b (4.5) | PB1.2 |
+| P5 | (SETTLED 10 Dec, ryan) "Delivery miles" is printed when the mileage is less than 20, and when the site's mileage field is empty (Dacia Spring page; empty is not in ryan's words, so it follows the same board: designer choice) | - | 4.2, 4.5 | done |
 | P6 | (SETTLED 10 Dec) Vans: the page itself writes "+ VAT" after the price value; the board prints it only when the page does | - | 4.2, 4.5 | done |
 Designer choices for ryan to confirm (each is built as written unless ryan says otherwise):
-- D1 (changed 10 Dec) Line 2 of the board is the NAME: it says which car it is. Built like the van photo: the make and model in CAPITALS, then the variant text (P4 decides whose wording). No year on the board (the van photo has none; the year is not even read: some pages show "2022(22)" and one has none).
+- D1 (changed 10 Dec) Line 2 of the board is the NAME: it says which car it is. Built like the van photo: the make and model in CAPITALS (ryan 10 Dec: no year, make in capitals), then the variant text (P4 decides whose wording). No year on the board (the van photo has none; the year is not even read: some pages show "2022(22)" and one has none).
 - D2 (changed) Font Calibri bold, estimated from the van photo's proportions: price 60 pt, name 36 pt (shrinks to fit, 4.6), reg line 22 pt. The photo's font looks like Segoe UI or Aptos; Calibri is chosen because it is on every work PC. Swapped when P3 is settled.
 - D3 (changed) Price red RGB(255,0,0), name and reg line black, all centred left-right; A4 landscape, 1.5 cm margins; the board starts near the TOP of the page (as in the photo) with 60 pt of space above the price, not centred top-to-bottom.
 - D4 New key Ctrl+Shift+B runs the board self-test. The real "make boards" key comes in stage 3.
@@ -53,7 +53,7 @@ Clean-up for every text read: decode `&amp; &quot; &#39; &#x27; &lt; &gt; &nbsp;
 | variant | `<span class="variant">` in that same `<h3>` | New Duster Prestige 1.0 tCe 100 Bi-Fuel 5dr 4x2 |
 | price | `class="value">` text inside `<div class="price-now">`, kept exactly as the site writes it (the pound sign, commas, any pence). VatNote = "+ VAT" if the text between that value's `</span>` and the closing `</div>` contains "+ VAT" (seen on every van page: `<span class="value">£29,154</span> + VAT`) | £7,995 |
 | reg | the first `class="value__field">` after `<span class="label">Registration</span>`, upper-cased, spaces removed | FSZ7417 |
-| mileage | the first `class="value__field">` after `statistic-mileage`, digits and commas only, kept with its commas. EMPTY is allowed (new stock, Dacia Spring page): Mileage = "" and it is not a problem (P5) | 71,136 |
+| mileage | the first `class="value__field">` after `statistic-mileage`, digits and commas only, kept with its commas. EMPTY is allowed (new stock, Dacia Spring page): Mileage = "" and it is not a problem; the board then says "Delivery miles" (P5) | 71,136 |
 Rules:
 1. make, model and variant must not be empty. price must start with the pound sign and contain a digit. mileage must be digits (with optional commas). reg must be 2 to 8 letters/digits. A field that fails its rule is "not found", never repaired.
 2. Cross-check: the page's body tag has a class `reg-<REG>` (`reg-FSZ7417`). If it exists and differs from the reg field, the reading fails with "reg on page does not match the page tag". If the tag is missing the reading still passes (the field stands alone).
@@ -70,7 +70,7 @@ Board lines (D1, D7): `£7,995` / `DACIA DUSTER New Duster Prestige 1.0 tCe 100 
 Price `£29,154`, VatNote `+ VAT`, make `Renault`, model `Trafic`, variant `2.0 dCi Blue LL30 Extra Sport Crew Van Double Cab 6dr Diesel Manual L2 H1 Euro 6 (s/s) (150 ps)`, reg `UXZ7703`, mileage `26,125`. Board lines (P4 option a): `£29,154 + VAT` / `RENAULT TRAFIC 2.0 dCi Blue LL30 Extra Sport Crew Van Double Cab 6dr Diesel Manual L2 H1 Euro 6 (s/s) (150 ps)` / `UXZ7703        26,125 Miles`. ryan's own board for another van reads `£26,995 + VAT` / `RENAULT TRAFIC LL30 Blue dCi 150 Extra Sport Crew Van` / `WXZ2097        Delivery miles` (not a fixture). The long name above wraps to 3 lines at 36 pt; that is why P4 matters.
 
 ### 4.5 Board lines
-`BoardLines(car, line1, line2, line3)`: line1 = Price, followed by " + VAT" when VatNote is set; line2 = UCase(Make) & " " & UCase(Model) & " " & Variant (single spaces, nothing else changed: D1); line3 = Reg exactly as read & eight spaces & mileage text, where mileage text = Mileage & " Miles", or "Delivery miles" when Mileage is empty (P5, provisional). The year is neither read nor printed.
+`BoardLines(car, line1, line2, line3)`: line1 = Price, followed by " + VAT" when VatNote is set; line2 = UCase(Make) & " " & UCase(Model) & " " & Variant (single spaces, nothing else changed: D1); line3 = Reg exactly as read & eight spaces & mileage text, where mileage text = Mileage & " Miles", or "Delivery miles" when Mileage is empty or its number is less than 20 (P5; 20 itself prints "20 Miles"). The year is neither read nor printed.
 
 ### 4.6 The Word file
 Page: A4 (paper size 7), landscape (orientation 1), margins 1.5 cm (42.5 pt). One section per car (section break, next page = 2), each section top-aligned (0). Three paragraphs per section, centred (1), bold, Calibri, 60 pt space before the first only, 6 pt after the first two:
@@ -114,7 +114,7 @@ One `key=value` per line: `price`, `year`, `make`, `model`, `variant`, `reg`, `m
 Addresses: the builder takes each page's address from the site's own used-cars / used-vans list page HTML (it holds a `"url":` for each car); never guess an address. If a page no longer exists, replace it with another car from the same list page that covers the same thing. The damaged copies and the tag-mismatch copy are made BY `make-fixtures.py` from these real extracts.
 
 ## 8. Build order (one step = one session)
-a. Fixtures, generator and reader. Waits on: P4 (name wording), P5 (ryan's yes on the delivery rule).
+a. Fixtures, generator and reader. Waits on: P4 (name wording).
    Does: take the extracts (7.1), write the expected files, `make-fixtures.py` -> `PriceBoardTestData.bas`, `PriceBoardReader.bas`, the reader and damaged-page checks in `run-board-tests.sh`, with canary.
    Done when: `run-board-tests.sh` prints `BOARDS PASS n/n` for the reader checks and `BOARDS FAIL` (canary reported) when run with the canary on. Adding a fixture file and re-running the generator picks it up with no code change.
    Reads: 1, 2, 3, 4.1, 4.2, 4.3, 6, 7.
@@ -161,3 +161,5 @@ Roles: ryan decides; the designer writes designs and briefs; the builder builds 
 Amendment 10 Dec 2026: ryan's van photo and answers. Why: the real board has no year, shows the make and model in capitals before the variant, prints the reg without a space, "+ VAT" after a van price, and "Delivery miles" for a new van; fonts are not Arial. Change: D1, D2, D3, D7, sections 4.2, 4.4, 4.5, 4.6 as above; FormatReg removed; P4 to P6 added. Effect: nothing built yet; briefs not yet written.
 
 Amendment 10 Dec 2026 (second): ryan said to pick test cars from the site. Read the used-cars and used-vans list pages once each (they carry car page addresses in their own HTML) and 6 more car pages once each. Findings: vans write "+ VAT" after the price; a single-price page has only `price-now`; year can be "2022(22)" or missing so it is no longer read; empty mileage on new stock; site variant text is long and differs from ryan's board wording (P4). Change: P1, P2, P6 settled; P4, P5 reworded; 4.2, 4.4, 4.5, 7.3 updated. Effect: nothing built yet.
+
+Amendment 10 Dec 2026 (third): ryan: no year in the title, make in capitals; "Delivery miles" under 20 miles; price wording (such as + VAT) exactly as the website shows it. Change: P5 settled (under 20, or empty); D1 confirmed; 4.5 mileage rule. P4 (name wording, option a or b) is still open: it was asked after these answers. Effect: nothing built yet.
