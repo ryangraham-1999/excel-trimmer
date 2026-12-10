@@ -1,0 +1,20 @@
+name: boards
+on:
+  push:
+  pull_request:
+jobs:
+  boards:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install LibreOffice
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends libreoffice-calc libreoffice-script-provider-basic
+      - name: Install list matches the repo
+        run: tools/check-install-list.sh
+      - name: Price board checks
+        run: tools/run-board-tests.sh
+      - name: Price board checks fail when wrong on purpose (canary)
+        run: |
+          if tools/run-board-tests.sh canary; then echo "canary passed, it must fail"; exit 1; fi
