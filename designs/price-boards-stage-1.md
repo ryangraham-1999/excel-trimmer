@@ -257,3 +257,5 @@ Amendment 10 Dec 2026 (fourth): ryan's photo and reply: the name is the page's s
 Amendment 10 Dec 2026 (fifth): ryan: a missing description must not cost the car its board: take the name from the site and trim it. Change: new 4.2a (trim rule, worked on 5 real titles), P4 and fixture row for the Juke, CarReading gets Notice, do-not list. Effect: nothing built yet; the end box of stage 3 will list notices as well as skipped regs.
 
 Amendment 10 Dec 2026 (sixth): ryan: Safety, Stop start and New all get trimmed. Change: new 4.2b trim list applied to the description line and to the 4.2a fallback; P4 closed; Trafic example now equals ryan's own board. Effect: nothing built yet; step a's name checks must run 4.2b on every fixture.
+
+- 10 Dec 2026, ryan after trying it on the work PC: font Ebrima; price 62 pt, name starts at 38 pt (fit still steps down by 2 to 20), reg and miles 20 pt. Section 4.6 values above are replaced by these; constants are in PriceBoardLayout.bas.
