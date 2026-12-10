@@ -153,7 +153,7 @@ Public Function FindCarPages(ByRef asked() As String, ByVal nAsked As Long, ByVa
     Dim html As String, prob As String, reg As String, aborted As Boolean, abortWhy As String
     Dim items() As String, cnt As Long, page As Long, kinds(1 To 2) As String, kk As Long
     Dim best As Long, found As Long, unresolved As Long, sinceSave As Long, scanned As Long
-    Dim unknown() As String, nu As Long, listOk As Boolean, dupe As Boolean, t As String
+    Dim totalUnknown As Long, t0 As Double, unknown() As String, nu As Long, listOk As Boolean, dupe As Boolean, t As String
     problem = ""
     ReDim ar(1 To nAsked + 1): ReDim done(1 To nAsked + 1)
     ReDim status(1 To nAsked + 1): ReDim kindOut(1 To nAsked + 1): ReDim numOut(1 To nAsked + 1): ReDim htmlOut(1 To nAsked + 1)
@@ -203,7 +203,7 @@ Public Function FindCarPages(ByRef asked() As String, ByVal nAsked As Long, ByVa
         kinds(1) = "cars": kinds(2) = "vans"
         For kk = 1 To 2
             For page = 1 To 60
-                ShowStatus "Price boards: reading the " & kinds(kk) & " list, page " & page
+                ShowStatus "Price boards: step 1 of 2, reading the " & kinds(kk) & " list, page " & page & " (Esc stops)"
                 html = FetchPage(ListUrl(kinds(kk), page), prob)
                 If prob <> "" Then aborted = True: abortWhy = prob: Exit For
                 cnt = ParseListPage(html, items)
@@ -246,13 +246,21 @@ Public Function FindCarPages(ByRef asked() As String, ByVal nAsked As Long, ByVa
             End If
         Next j
         For k = 1 To nl
+            dupe = False
+            For j = 1 To nc
+                If cn(j) = ln(k) Then dupe = True: Exit For
+            Next j
+            If Not dupe Then totalUnknown = totalUnknown + 1
+        Next k
+        t0 = Timer
+        For k = 1 To nl
             If unresolved = 0 Then Exit For
             dupe = False
             For j = 1 To nc
                 If cn(j) = ln(k) Then dupe = True: Exit For
             Next j
             If Not dupe Then
-                ShowStatus "Price boards: looking up cars " & (scanned + 1) & " of about " & (nl)
+                ShowStatus ProgressText(scanned + 1, totalUnknown, t0)
                 html = FetchPage(CarUrl(lk(k), ln(k)), prob)
                 If prob = "gone" Then
                     ' sold between the list and now: skip
@@ -299,6 +307,21 @@ Public Function FindCarPages(ByRef asked() As String, ByVal nAsked As Long, ByVa
         problem = "Lookup stopped: " & abortWhy & "."
     End If
     ShowStatus ""
+End Function
+
+' "Price boards: step 2 of 2, car 12 of 447 (3%), about 12 min left (Esc stops)". The car
+' count is at most the cars not in the cache; the run stops earlier when every reg is found.
+Private Function ProgressText(ByVal n As Long, ByVal total As Long, ByVal t0 As Double) As String
+    Dim el As Double, remain As Double, s As String
+    el = Timer - t0
+    If el < 0 Then el = el + 86400
+    s = "Price boards: step 2 of 2, car " & n & " of up to " & total
+    If total > 0 Then s = s & " (" & Int(100 * (n - 1) / total) & "%)"
+    If n > 3 Then
+        remain = el / (n - 1) * (total - n + 1)
+        s = s & ", about " & (Int(remain / 60) + 1) & " min left at most"
+    End If
+    ProgressText = s & " (Esc stops)"
 End Function
 
 ' Cache text without the entries that were blanked out, newest first.

@@ -29,6 +29,8 @@ Makes the big Word price boards (price, name, reg and mileage, one car per page,
 2. Open Excel (any workbook) and press **Ctrl+Shift+B**.
 3. Word opens with 3 test boards and a box titled **Price board self-test** says `BOARDS PASS ...`. The boards are not saved. Print one to see it, then tell the coordinator whether it looks right.
 
+**If a shortcut key does nothing:** click the **Add-ins** tab in Excel's ribbon (top). A bar called **Price boards** has a button for each action (Find car pages, Board self-test, Trim stock, Trimmer self-test). Or press **Alt+F8**, type `RunFindCars` and click **Run**.
+
 ### Find car pages from regs (Ctrl+Shift+K, test key)
 Finds each selected reg's page on the Shelbourne site, by reg only (never mileage). It does not make boards yet.
 

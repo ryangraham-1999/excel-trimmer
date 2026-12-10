@@ -8,7 +8,7 @@
 & {
     $base = 'https://raw.githubusercontent.com/ryangraham-1999/excel-trimmer/main/'
     $modules = @('Trimmer.bas', 'TrimmerSelfTest.bas', 'TrimmerTestData.bas', 'TrimmerKeys.bas', 'TrimmerWatch.cls',
-        'PriceBoardReader.bas', 'PriceBoardLayout.bas', 'PriceBoardWord.bas', 'PriceBoardFinder.bas', 'PriceBoardNet.bas', 'PriceBoardNetFake.bas', 'PriceBoardCache.bas', 'PriceBoardFindKey.bas', 'PriceBoardSelfTest.bas', 'PriceBoardTestData.bas')
+        'PriceBoardReader.bas', 'PriceBoardLayout.bas', 'PriceBoardWord.bas', 'PriceBoardFinder.bas', 'PriceBoardNet.bas', 'PriceBoardNetFake.bas', 'PriceBoardCache.bas', 'PriceBoardFindKey.bas', 'PriceBoardMenu.bas', 'PriceBoardSelfTest.bas', 'PriceBoardTestData.bas')
     $addInName = 'Trimmer.xlam'
     $ErrorActionPreference = 'Stop'
     function Say([string]$text) { Write-Host ('Trimmer: ' + $text) }
