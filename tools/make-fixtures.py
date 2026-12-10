@@ -107,9 +107,7 @@ def make_variant(base_html, base_exp, kind):
         cuts = [cut("price-now")]; items.append("price")
     elif kind == "no-description":
         cuts = [cut("description")]
-        exp["name"] = base_exp["titlename"]; exp["notice"] = NOTICE
-        if "line2" in exp:
-            exp["line2"] = (exp["year"] + " " if exp.get("year") else "") + exp["name"]
+        pass   # the name never comes from the description now, so the reading is unchanged
     elif kind == "no-name-at-all":
         cuts = [cut("title"), cut("description")]; items.append("name")
     elif kind == "no-reg":

@@ -127,35 +127,10 @@ End Function
 
 ' ---------------------------------------------------------------- name
 Private Function ReadName(ByVal html As String, ByRef notice As String) As String
-    Dim a As Long, inner As Long, pPos As Long, pEnd As Long, blockEnd As Long
-    Dim t As String, r As String
+    ' ryan 10 Dec: the name is ALWAYS make, model and variant from the title (4.2a). The
+    ' page's free-text description line is never used: it can be a sales slogan.
     notice = ""
-    a = InStr(1, html, "<div class=""description module", vbBinaryCompare)
-    If a > 0 Then
-        inner = InStr(a, html, "<div class=""inner"">", vbBinaryCompare)
-        If inner > 0 Then
-            blockEnd = InStr(inner, html, "</div>", vbBinaryCompare)
-            pPos = InStr(inner, html, "<p>", vbBinaryCompare)
-            If pPos > 0 And (blockEnd = 0 Or pPos < blockEnd) Then
-                pEnd = InStr(pPos, html, "</p>", vbBinaryCompare)
-                If pEnd > 0 Then
-                    t = ApplyTrimList(CleanText(Mid$(html, pPos + 3, pEnd - pPos - 3)))
-                    If Len(t) > 0 Then
-                        ReadName = t
-                        Exit Function
-                    End If
-                End If
-            End If
-        End If
-    End If
-    ' No usable description line: the fallback of 4.2a, flagged with a notice.
-    r = TitleName(html)
-    If r = NOT_FOUND Then
-        ReadName = NOT_FOUND
-    Else
-        notice = NAME_NOTICE
-        ReadName = r
-    End If
+    ReadName = TitleName(html)
 End Function
 
 ' 4.2a: make, model, variant from the title h3's spans.
