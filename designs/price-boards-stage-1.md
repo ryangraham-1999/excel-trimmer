@@ -7,7 +7,7 @@ NOT verified: how the site marks up a car with a SINGLE price (only a Now+Was pa
 | P1 | (SETTLED 10 Dec) Test pages: ryan said to pick cars from the site myself. The site's used-cars and used-vans list pages carry the address of each car's page in their own HTML, so 7 real pages were read once each (list in 7.3) | - | step a | done |
 | P2 | (SETTLED 10 Dec) Single price: the Trafic van page has `price-now` and no `price-was`. Same rule works | - | 4.2 | done |
 | P3 | ryan's real fonts and sizes | no .docx yet; matched to the van photo | step b | when ryan sends the .docx; swap the constants in 4.6 |
-| P4 | (SETTLED 10 Dec, ryan) The name line is the short description line the page shows under "Nationwide delivery available", exactly as written. When the page has none, the car STILL gets a board: the name is built from the page's make, model and variant and trimmed by the rule in 4.2a (ryan 10 Dec: "take it from the name on site and trim it down"). The car is then listed as a notice, "name taken from the page title: check it". Open for ryan: the Trafic page writes "[Safety]" in its description but his board has none: built as the site writes it unless he says to drop bracketed words | - | 4.2, 4.2a, 4.5 | done, except the [Safety] point (PB1.2) |
+| P4 | (SETTLED 10 Dec, ryan) The name line is the short description line the page shows under "Nationwide delivery available", with the trim list of 4.2b applied (ryan: "Safety, Stop start and New all get trimmed"). When the page has none, the car STILL gets a board: the name is built from the page's make, model and variant by 4.2a, then the same trim list, and the car is listed as a notice, "name taken from the page title: check it" | - | 4.2, 4.2a, 4.2b, 4.5 | done |
 | P5 | (SETTLED 10 Dec, ryan) "Delivery miles" is printed when the mileage is less than 20. A MISSING mileage is NOT delivery miles: the car is flagged ("mileage missing"), no board | - | 4.2, 4.5 | done |
 | P6 | (SETTLED 10 Dec) Vans: the page itself writes "+ VAT" after the price value; the board prints it only when the page does | - | 4.2, 4.5 | done |
 Designer choices for ryan to confirm (each is built as written unless ryan says otherwise):
@@ -49,7 +49,7 @@ Clean-up for every text read: decode `&amp; &quot; &#39; &#x27; &lt; &gt; &nbsp;
 
 ### 4.2 The five fields (markup seen on the Duster page, 6 Dec 2026)
 | field | where | Duster page gives |
-| name | the text of the first `<p>` inside `<div class="description module`, up to `</p>`. If there is no such block: the fallback of 4.2a | DACIA DUSTER 1.0 TCe 100 Bi-Fuel Prestige 5dr |
+| name | the text of the first `<p>` inside `<div class="description module`, up to `</p>`, then the trim list of 4.2b. If there is no such block: the fallback of 4.2a (which also ends with 4.2b) | DACIA DUSTER 1.0 TCe 100 Bi-Fuel Prestige 5dr |
 | price | `class="value">` text inside `<div class="price-now">`, kept exactly as the site writes it (the pound sign, commas, any pence). VatNote = "+ VAT" if the text between that value's `</span>` and the closing `</div>` contains "+ VAT" (seen on every van page: `<span class="value">£29,154</span> + VAT`) | £7,995 |
 | reg | the first `class="value__field">` after `<span class="label">Registration</span>`, upper-cased, spaces removed | FSZ7417 |
 | mileage | the first `class="value__field">` after `statistic-mileage`, digits and commas only, kept with its commas. EMPTY is a problem, "mileage" not found (Dacia Spring page 21905663 has an empty field: real example) | 71,136 |
@@ -66,7 +66,7 @@ Take make, model and variant from the title `<h3>` (spans `make`, `model`, `vari
 2. Remove every bracketed group, brackets included: `(s/s)`, `(114 ps)`.
 3. Remove `Euro` followed by one digit (`Euro 6`), any case.
 4. Remove these whole words, any case: Petrol, Diesel, Electric, Hybrid, Manual, SUV, Hatchback, Estate, Saloon, MPV, Coupe, Convertible. Everything else stays, including Auto, Van, 5dr, Bi-Fuel and the engine and trim words.
-5. Join what is left with single spaces, put the make and the model in CAPITALS in front (single spaces), and nothing else is changed.
+5. Join what is left with single spaces, put the make and the model in CAPITALS in front (single spaces), then apply the trim list of 4.2b.
 6. Notice = "name taken from the page title: check it".
 This trims, it never invents words: the result is always the site's own words in the site's order. It is not the same wording ryan's own boards use (for example the description line has the engine power that the title lacks), which is why the description line is preferred and the notice is shown.
 Worked examples (real pages, 10 Dec):
@@ -78,13 +78,18 @@ Worked examples (real pages, 10 Dec):
 | Renault Trafic | 2.0 dCi Blue LL30 Extra Sport Crew Van Double Cab 6dr Diesel Manual L2 H1 Euro 6 (s/s) (150 ps) | RENAULT TRAFIC 2.0 dCi Blue LL30 Extra Sport Crew Van Double Cab 6dr L2 H1 |
 (The last two are shown for the rule only: those pages have a description line, which wins.) The step a check runs the rule on every fixture's title, not only on the pages that lack a description, and compares with these expected texts, so the rule is tested on 7 titles.
 
+### 4.2b Trim list (applies to the name from the description line AND to the fallback name)
+Remove these, whole words only, any case: `Safety`, `New`, and every spelling of stop-start: `Stop Start`, `Stop/Start`, `Stop-Start`, `S/S`. A bracket or square-bracket group that holds only one of these goes with it (`[Safety]`, `(s/s)`, `(Stop/Start)`); brackets holding anything else stay in the description line. Then turn runs of spaces into one and trim the ends. Nothing else is changed, and the case of the remaining words is left as written.
+Examples: `RENAULT TRAFIC LL30 Blue dCi 150 Extra Sport [Safety] Crew Van` -> `RENAULT TRAFIC LL30 Blue dCi 150 Extra Sport Crew Van` (exactly ryan's own board); `RENAULT CLIO New 1.0 TCe Stop Start` -> `RENAULT CLIO 1.0 TCe`; `DACIA DUSTER 1.0 TCe 100 Bi-Fuel Prestige 5dr` is unchanged; `Newton Safety-Plus` is unchanged (not whole words).
+Known effect: in the fallback, a variant that starts with the model again after "New" (the Duster title says "New Duster Prestige ...") becomes `DACIA DUSTER Duster Prestige ...`. That is the site's words minus ryan's trimmed word; it is a fallback with a notice, so it is not repaired.
+
 ### 4.3 Worked example 1 (real): the Duster extract
 Input extract holds the description block, the price block (Now £7,995, Was £8,895, EUR guide €9,582), "Registration" row FSZ7417, mileage statistic 71,136, body tag `reg-FSZ7417`.
-Reading: Price `£7,995`, VatNote empty, Name `DACIA DUSTER 1.0 TCe 100 Bi-Fuel Prestige 5dr`, Reg `FSZ7417`, Mileage `71,136`. Not £8,895, not €9,582.
+Reading: Price `£7,995`, VatNote empty, Name `DACIA DUSTER 1.0 TCe 100 Bi-Fuel Prestige 5dr` (nothing on the 4.2b list in it), Reg `FSZ7417`, Mileage `71,136`. Not £8,895, not €9,582.
 Board lines (D1, D7): `£7,995` / `DACIA DUSTER 1.0 TCe 100 Bi-Fuel Prestige 5dr` / `FSZ7417        71,136 Miles`.
 
 ### 4.4 Worked example 2 (real: the Renault Trafic van page, web number 21631548)
-Price `£29,154`, VatNote `+ VAT`, name `RENAULT TRAFIC LL30 Blue dCi 150 Extra Sport [Safety] Crew Van`, reg `UXZ7703`, mileage `26,125`. Board lines: `£29,154 + VAT` / `RENAULT TRAFIC LL30 Blue dCi 150 Extra Sport [Safety] Crew Van` / `UXZ7703        26,125 Miles`. (ryan's own board for another van reads `£26,995 + VAT` / `RENAULT TRAFIC LL30 Blue dCi 150 Extra Sport Crew Van` / `WXZ2097        Delivery miles`; no "[Safety]".)
+Price `£29,154`, VatNote `+ VAT`, description line `RENAULT TRAFIC LL30 Blue dCi 150 Extra Sport [Safety] Crew Van` trimmed to name `RENAULT TRAFIC LL30 Blue dCi 150 Extra Sport Crew Van`, reg `UXZ7703`, mileage `26,125`. Board lines: `£29,154 + VAT` / `RENAULT TRAFIC LL30 Blue dCi 150 Extra Sport Crew Van` / `UXZ7703        26,125 Miles`. (ryan's own board for another van reads `£26,995 + VAT` / `RENAULT TRAFIC LL30 Blue dCi 150 Extra Sport Crew Van` / `WXZ2097        Delivery miles`.)
 Worked example 3 (real, fallback): Nissan Juke 20900623 has no description block: Name `NISSAN JUKE 1.0 DIG-T Tekna 5dr`, Notice `name taken from the page title: check it`, board lines `£10,987` / `NISSAN JUKE 1.0 DIG-T Tekna 5dr` / `MJ22GKX        41,193 Miles`. Worked example 4 (real, fails on purpose): Dacia Spring 21905663 has an empty mileage: `Could not read: mileage.`
 
 ### 4.5 Board lines
@@ -154,7 +159,7 @@ Nothing is replaced or removed. The trimmer's keys and self-test are untouched. 
 - Do not read a field from anywhere except its own marker (for example the first `£` in the page, or the page title).
 - Do not read or print the Was price, and do not fall back to it when the Now price is missing.
 - Do not fill a missing field with a default, an empty string board or "N/A".
-- Do not tidy, shorten, re-case or re-word the description line. Use the 4.2a fallback ONLY when the description block is absent, never as a shortcut, and never invent words that are not on the page.
+- Do not tidy, shorten, re-case or re-word the description line beyond the 4.2b trim list (and no other words: ryan named only Safety, Stop start and New). Use the 4.2a fallback ONLY when the description block is absent, never as a shortcut, and never invent words that are not on the page.
 - Do not use `VBScript.RegExp`, `MSXML`, `WinHttp` or any internet call in this stage.
 - Do not commit a full car page, an image, a phone number, an email or a dealer address.
 - Do not edit Trimmer.bas, TrimmerSelfTest.bas, TrimmerTestData.bas or selftest.ps1.
@@ -185,3 +190,5 @@ Amendment 10 Dec 2026 (third): ryan: no year in the title, make in capitals; "De
 Amendment 10 Dec 2026 (fourth): ryan's photo and reply: the name is the page's short description line; missing mileage is flagged, never "Delivery miles" (that is for under 20 miles only). Change: CarReading now Price, VatNote, Name, Reg, Mileage; 4.2 to 4.5, 7 and P4, P5 rewritten. Effect: nothing built yet.
 
 Amendment 10 Dec 2026 (fifth): ryan: a missing description must not cost the car its board: take the name from the site and trim it. Change: new 4.2a (trim rule, worked on 5 real titles), P4 and fixture row for the Juke, CarReading gets Notice, do-not list. Effect: nothing built yet; the end box of stage 3 will list notices as well as skipped regs.
+
+Amendment 10 Dec 2026 (sixth): ryan: Safety, Stop start and New all get trimmed. Change: new 4.2b trim list applied to the description line and to the 4.2a fallback; P4 closed; Trafic example now equals ryan's own board. Effect: nothing built yet; step a's name checks must run 4.2b on every fixture.
