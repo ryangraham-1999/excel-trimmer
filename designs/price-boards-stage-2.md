@@ -13,7 +13,7 @@ Designer choices for ryan to confirm (each is built as written unless ryan says 
 - D3 (CHANGED 10 Dec, ryan: info may be updated, so never use stale data) The cache only remembers WHICH PAGE a reg was on, to skip the scan. Every run opens each asked car's page fresh, one request per reg, reads the reg from it, and hands the fresh page text on to stage 3 for price, name and mileage. Nothing about price, name or mileage is ever cached. If the cached page is gone (the site answers not-found) or shows a different reg, that cache entry is dropped and the reg is looked for by the scan. List pages are read only for regs whose cached page failed or that were never cached.
 - D4 A made-up or sold reg is "not found" only after the whole list has been read and every listed car's reg is known. It is listed, never guessed.
 - D5 Network trouble: one retry after 5 s per request; a second failure stops the run with "could not reach the site", cache kept, regs not yet resolved listed as "not looked up" (a different reason from "not found").
-- D6 Key: no new key in this stage. A new line is added to the Ctrl+Shift+B self-test (offline checks). A second key, Ctrl+Shift+F, finds the regs currently selected and shows the results in a message box (the live check ryan runs on his PC); stage 3 replaces it with the real key.
+- D6 Key: no new key in this stage. A new line is added to the Ctrl+Shift+B self-test (offline checks). A second key, Ctrl+Shift+K, finds the regs currently selected and shows the results in a message box (the live check ryan runs on his PC); stage 3 replaces it with the real key.
 
 ## 1. What this stage is for, and what it must not do
 For: given a list of regs, return for each the address of its car page, or the reason it has none. Fully automatic, by reg only.
@@ -93,7 +93,7 @@ b. Fetch layer and the lookup. Does: `PriceBoardNet.bas` (fake switch, pause, re
    Done when: runner passes all 10 checks and fails them with the canary; `PriceBoardNet` and `PriceBoardCache` compile in LibreOffice (dry compile, as stage 1's Word module).
    Reads: 1, 3, 4.1, 4.5, 4.6, 6, 8a's note.
 c. Key, install, README, CI, stage log. Does: key D6 in `TrimmerKeys.bas`, install.ps1 list, README, run CI, stage log, PR.
-   Done when: CI green; `check-install-list.sh` passes; README says what the key does and how long the first run takes. STOP for ryan: he installs, selects 3 regs including a made-up one on the Trimmed tab, presses Ctrl+Shift+F, reports timings (settles P2), and says yes.
+   Done when: CI green; `check-install-list.sh` passes; README says what the key does and how long the first run takes. STOP for ryan: he installs, selects 3 regs including a made-up one on the Trimmed tab, presses Ctrl+Shift+K, reports timings (settles P2), and says yes.
    Reads: 3, 4.6, 5, 8, README.md, install.ps1.
 
 ## 9. What happens to existing work
@@ -133,9 +133,11 @@ Next needs:  Step b builds PriceBoardNet/PriceBoardCache/FindCarPages on these; 
 Found:       nothing.
 
 ### PB2 step b+c Code - fetch layer, lookup, key, install, README - 2026-12-10
-Built:       `PriceBoardNet.bas` (only module that goes online: late-bound MSXML2.XMLHTTP, 1 s pause, one retry after 5 s, Esc via error 18), `PriceBoardCache.bas` (file under %APPDATA%\TrimmerPriceBoards), `PriceBoardNetFake.bas` (pretend site for checks, always off on a PC), `FindCarPages` in `PriceBoardFinder.bas`, `PriceBoardFindKey.bas` + Ctrl+Shift+F in `TrimmerKeys.bas`, install.ps1 list, README section. Steps b and c done in one session (small).
+Built:       `PriceBoardNet.bas` (only module that goes online: late-bound MSXML2.XMLHTTP, 1 s pause, one retry after 5 s, Esc via error 18), `PriceBoardCache.bas` (file under %APPDATA%\TrimmerPriceBoards), `PriceBoardNetFake.bas` (pretend site for checks, always off on a PC), `FindCarPages` in `PriceBoardFinder.bas`, `PriceBoardFindKey.bas` + Ctrl+Shift+K in `TrimmerKeys.bas`, install.ps1 list, README section. Steps b and c done in one session (small).
 Check:       `tools/run-board-tests.sh` BOARDS PASS 463/463; canary fails (6 of 468). Covers newest/oldest/two regs/made-up/typed with space, cache (one fresh page per reg, fresh price seen, gone page and changed reg dropped, new car opens only itself, prune, empty site keeps cache), network failure with retry, pause >= 1 s, no search address.
 Chosen:      MSXML2.XMLHTTP (not ServerXMLHTTP) so the PC's own proxy settings apply; it has no timeout of its own. Esc is read through Application.EnableCancelKey = xlErrorHandler (error 18 in DoEvents). Cache saved every 20 car pages.
-NOT verified (needs the work PC): the real web request, Esc, status bar text, the cache folder being writable, real timing (P2), the Ctrl+Shift+F box.
+NOT verified (needs the work PC): the real web request, Esc, status bar text, the cache folder being writable, real timing (P2), the Ctrl+Shift+K box.
 Next needs:  Stage 3 calls `FindCarPages` (it returns the fresh page text per reg) then `ReadCarPage` on it.
 Found:       nothing.
+
+Amendment 10 Dec (after ryan's first try: "not doing anything"): the test key is now Ctrl+Shift+K, because Ctrl+Shift+F is Excel's own Font box and may not be overridable; the key also now says at once, in a box, that a first run takes about 15 minutes, and sets the status bar before the first request.
