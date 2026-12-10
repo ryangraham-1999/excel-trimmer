@@ -68,6 +68,10 @@ Private Function RunAll(ByVal includeCanary As Boolean) As String
     Check nRun, nFail, failLines, "trim (Stop/Start)", TrimName("A (Stop/Start) B"), "A B"
     Check nRun, nFail, failLines, "trim (Stop Start)", TrimName("A (Stop Start) B"), "A B"
     Check nRun, nFail, failLines, "trim other bracket stays", TrimName("A (114 ps) B"), "A (114 ps) B"
+    Check nRun, nFail, failLines, "trim stop & start", TrimName("A Stop & Start B"), "A B"
+    Check nRun, nFail, failLines, "trim (Stop & Start)", TrimName("A (Stop & Start) B"), "A B"
+    Check nRun, nFail, failLines, "trim STOP & START end", TrimName("A STOP & START"), "A"
+    Check nRun, nFail, failLines, "trim lone ampersand", TrimName("A & B"), "A & B"
     Check nRun, nFail, failLines, "trim lone stop", TrimName("A Stop B"), "A Stop B"
     Check nRun, nFail, failLines, "trim case kept", TrimName("a SAFETY Bc"), "a Bc"
     If includeCanary Then

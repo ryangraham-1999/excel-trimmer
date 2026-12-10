@@ -278,19 +278,21 @@ End Function
 Private Function IsTrimPhrase(ByVal p As String) As Boolean
     Dim l As String
     l = LCase$(CollapseSpaces(p))
-    IsTrimPhrase = (l = "safety" Or l = "new" Or l = "stop start" Or l = "stop/start" _
+    IsTrimPhrase = (l = "safety" Or l = "new" Or l = "stop start" Or l = "stop & start" Or l = "stop/start" _
         Or l = "stop-start" Or l = "s/s")
 End Function
 
 Private Function RemoveTrimWords(ByVal s As String) As String
-    Dim w() As String, i As Long, r As String, skip As Boolean
+    Dim w() As String, i As Long, r As String, skip2 As Long
     If Len(s) = 0 Then Exit Function
     w = Split(s, " ")
     For i = 0 To UBound(w)
-        If skip Then
-            skip = False
+        If skip2 > 0 Then
+            skip2 = skip2 - 1
+        ElseIf LCase$(w(i)) = "stop" And i + 2 <= UBound(w) And LCase$(w(IIf(i + 2 <= UBound(w), i + 2, i))) = "start" And w(IIf(i + 1 <= UBound(w), i + 1, i)) = "&" Then
+            skip2 = 2
         ElseIf LCase$(w(i)) = "stop" And i < UBound(w) And LCase$(w(IIf(i < UBound(w), i + 1, i))) = "start" Then
-            skip = True
+            skip2 = 1
         ElseIf IsTrimPhrase(w(i)) Then
             ' dropped
         Else
