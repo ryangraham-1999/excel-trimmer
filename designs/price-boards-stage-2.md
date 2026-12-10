@@ -124,3 +124,10 @@ As in `designs/price-boards-stage-1.md` "Rules for every session": one step per 
 
 ## Amendments
 (none yet)
+
+### PB2 step a Code - finder helpers, list fixtures, checks - 2026-12-10
+Built:       `PriceBoardFinder.bas` (NormaliseReg, ParseListPage, RegFromCarPage, CacheFormat, CacheParse), `fixtures/lists/{cars,vans}.html|.expected` (8 live addresses each, taken 10 Dec; expected typed from an independent regex over the live page), generator emits ListPage* functions, install.ps1 lists the new module (done early so the install-list check stays green).
+Check:       `tools/run-board-tests.sh` BOARDS PASS 430/430; canary BOARDS FAIL 5 of 434 (stage 2 canaries included).
+Chosen:      `ReDim Preserve` replaced by a copy loop (LibreOffice re-based the array passed ByRef). Real fixtures with a reader problem (the Spring page, reg tag only) are skipped in the reg-from-body check.
+Next needs:  Step b builds PriceBoardNet/PriceBoardCache/FindCarPages on these; fake site needs fake car pages: reuse real fixtures' HTML plus generated `<body class="reg-X">` stubs.
+Found:       nothing.

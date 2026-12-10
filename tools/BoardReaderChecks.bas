@@ -98,9 +98,60 @@ Private Function RunAll(ByVal includeCanary As Boolean) As String
     Check nRun, nFail, failLines, "trim lone ampersand", TrimName("A & B"), "A & B"
     Check nRun, nFail, failLines, "trim lone stop", TrimName("A Stop B"), "A Stop B"
     Check nRun, nFail, failLines, "trim case kept", TrimName("a SAFETY Bc"), "a Bc"
+    ' ---- stage 2 step a: finder helpers (design 6, checks 1-4) ----
+    Dim items() As String, cnt As Long, j As Long, joined As String, h As String
+    For i = 0 To ListPageCount() - 1
+        cnt = ParseListPage(ListPageHtml(i), items)
+        joined = ""
+        For j = 1 To cnt
+            joined = joined & IIf(j > 1, vbLf, "") & items(j)
+        Next j
+        Check nRun, nFail, failLines, "list " & ListPageName(i) & " addresses", joined, ListPageExpected(i)
+        Check nRun, nFail, failLines, "list " & ListPageName(i) & " count", CStr(cnt), CStr(UBound(Split(ListPageExpected(i), vbLf)) + 1)
+        cnt = ParseListPage(Replace(ListPageHtml(i), "\/", "/"), items)
+        Check nRun, nFail, failLines, "list " & ListPageName(i) & " unescaped count", CStr(cnt), CStr(UBound(Split(ListPageExpected(i), vbLf)) + 1)
+        cnt = ParseListPage(ListPageHtml(i) & vbLf & ListPageHtml(i), items)
+        Check nRun, nFail, failLines, "list " & ListPageName(i) & " duplicates dropped", CStr(cnt), CStr(UBound(Split(ListPageExpected(i), vbLf)) + 1)
+    Next i
+    Check nRun, nFail, failLines, "list page with no cars", CStr(ParseListPage("<html>no cars here</html>", items)), "0"
+    Check nRun, nFail, failLines, "list 4-digit number ignored", CStr(ParseListPage("x\/used-cars\/2184-dacia", items)), "0"
+    Check nRun, nFail, failLines, "list 9-digit number ignored", CStr(ParseListPage("x\/used-cars\/218446951-dacia", items)), "0"
+    Check nRun, nFail, failLines, "list other word ignored", CStr(ParseListPage("x\/used-bikes\/21844695-dacia", items)), "0"
+    cnt = ParseListPage("a\/used-vans\/21631548-renault b used-cars/11112222-x", items)
+    Check nRun, nFail, failLines, "list mixed forms", items(1) & ";" & items(2), "vans|21631548;cars|11112222"
+    For i = 0 To RealFixtureCount() - 1
+        If Len(Key(FixtureExpected(i), "reg")) > 0 Then
+            Check nRun, nFail, failLines, FixtureName(i) & " reg from body class", RegFromCarPage(FixtureHtml(i)), Key(FixtureExpected(i), "reg")
+        End If
+    Next i
+    Check nRun, nFail, failLines, "reg: no token", RegFromCarPage("<body class=""a b"">"), ""
+    Check nRun, nFail, failLines, "reg: no body", RegFromCarPage("<html></html>"), ""
+    Check nRun, nFail, failLines, "reg: two different tokens", RegFromCarPage("<body class=""reg-AB12CDE x reg-AB12CDF"">"), ""
+    Check nRun, nFail, failLines, "reg: same token twice", RegFromCarPage("<body class=""reg-AB12CDE x reg-AB12CDE"">"), "AB12CDE"
+    Check nRun, nFail, failLines, "reg: token outside body ignored", RegFromCarPage("<div class=""reg-ZZ99ZZZ""><body class=""x"">"), ""
+    Check nRun, nFail, failLines, "reg: made-up car", RegFromCarPage("<body class=""q reg-KL70XYZ template-id-5"">"), "KL70XYZ"
+    Check nRun, nFail, failLines, "normalise lower with space", NormaliseReg("fsz 7417"), "FSZ7417"
+    Check nRun, nFail, failLines, "normalise padded", NormaliseReg("  FSZ7417 "), "FSZ7417"
+    Check nRun, nFail, failLines, "normalise hyphen", NormaliseReg("fsz-7417"), "FSZ7417"
+    Check nRun, nFail, failLines, "normalise empty", NormaliseReg("  "), ""
+    Dim cn() As String, cr() As String, ck() As String
+    Dim n2() As String, r2() As String, k2() As String, c2 As Long, txt As String
+    ReDim cn(1 To 2): ReDim cr(1 To 2): ReDim ck(1 To 2)
+    cn(1) = "21844695": cr(1) = "FSZ7417": ck(1) = "cars"
+    cn(2) = "21631548": cr(2) = "WXZ2097": ck(2) = "vans"
+    txt = CacheFormat(cn, cr, ck, 2)
+    c2 = CacheParse(txt, n2, r2, k2)
+    Check nRun, nFail, failLines, "cache round trip count", CStr(c2), "2"
+    Check nRun, nFail, failLines, "cache round trip line 2", n2(2) & r2(2) & k2(2), "21631548WXZ2097vans"
+    Check nRun, nFail, failLines, "cache header", Left$(txt, 33), "# TrimmerPriceBoards regcache v1" & vbLf
+    c2 = CacheParse("junk" & vbLf & "123" & vbTab & "AB1" & vbTab & "cars" & vbLf & "21844695" & vbTab & "FSZ7417" & vbTab & "cars" & vbCrLf & "21844695" & vbTab & "fsz 74" & vbTab & "cars", n2, r2, k2)
+    Check nRun, nFail, failLines, "cache garbage skipped", CStr(c2) & n2(1), "121844695"
+    Check nRun, nFail, failLines, "cache empty text", CStr(CacheParse("", n2, r2, k2)), "0"
     If includeCanary Then
         ' Proof the checks can fail: this expected text is wrong on purpose.
         Check nRun, nFail, failLines, "CANARY (wrong on purpose)", ReadCarPage(FixtureHtml(0), car), "Could not read: price."
+        Check nRun, nFail, failLines, "CANARY finder (wrong on purpose)", RegFromCarPage(FixtureHtml(0)), "XXX0000"
+        Check nRun, nFail, failLines, "CANARY normalise (wrong on purpose)", NormaliseReg("ab 12"), "ab12"
         ec.Mileage = "19": BoardLines ec, l1, l2, l3
         Check nRun, nFail, failLines, "CANARY BoardLines (wrong on purpose)", l3, "AB12CDE        19 Miles"
     End If

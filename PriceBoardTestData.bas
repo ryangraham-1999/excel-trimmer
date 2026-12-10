@@ -160,6 +160,31 @@ Private Function Splice(ByVal h As String, ByVal start As Long, ByVal n As Long,
     Splice = Left$(h, start - 1) & rep & Mid$(h, start + n)
 End Function
 
+Public Function ListPageCount() As Long
+    ListPageCount = 2
+End Function
+
+Public Function ListPageName(ByVal i As Long) As String
+    Select Case i
+    Case 0: ListPageName = "cars"
+    Case 1: ListPageName = "vans"
+    End Select
+End Function
+
+Public Function ListPageHtml(ByVal i As Long) As String
+    Select Case i
+    Case 0: ListPageHtml = "{""url"":""https:\/\/www.shelbournemotors.com\/used-cars\/21844695-dacia-duster-1.0-tce-prestige-""}" & vbLf & "{""url"":""https:\/\/www.shelbournemotors.com\/used-cars\/21975324-dacia-sandero-1.0-tce-bi-fuel-""}" & vbLf & "{""url"":""https:\/\/www.shelbournemotors.com\/used-cars\/21934005-renault-captur-0.9-tce-energy-""}" & vbLf & "{""url"":""https:\/\/www.shelbournemotors.com\/used-cars\/21951931-nissan-juke-1.6-bose-personal-""}" & vbLf & "{""url"":""https:\/\/www.shelbournemotors.com\/used-cars\/21753891-dacia-sandero-stepway-1.0-tce-""}" & vbLf & "{""url"":""https:\/\/www.shelbournemotors.com\/used-cars\/21893520-renault-captur-1.3-tce-iconic-""}" & vbLf & "{""url"":""https:\/\/www.shelbournemotors.com\/used-cars\/21985145-renault-clio-1.0-tce-iconic-ha""}" & vbLf & "{""url"":""https:\/\/www.shelbournemotors.com\/used-cars\/21951930-nissan-juke-1.0-dig-t-n-connec""}"
+    Case 1: ListPageHtml = "{""url"":""https:\/\/www.shelbournemotors.com\/used-vans\/21905663-dacia-spring-52k-w-cargo-extre""}" & vbLf & "{""url"":""https:\/\/www.shelbournemotors.com\/used-vans\/19244476-maxus-deliver-7-deliver-7-2.0-""}" & vbLf & "{""url"":""https:\/\/www.shelbournemotors.com\/used-vans\/21802432-kia-pv5-120k-w-plus-long-range""}" & vbLf & "{""url"":""https:\/\/www.shelbournemotors.com\/used-vans\/21862564-renault-trafic-2.0-d-ci-blue-l""}" & vbLf & "{""url"":""https:\/\/www.shelbournemotors.com\/used-vans\/21213403-maxus-deliver-9-2.0-d20-150-hi""}" & vbLf & "{""url"":""https:\/\/www.shelbournemotors.com\/used-vans\/21213419-maxus-deliver-9-2.0-d20-150-hi""}" & vbLf & "{""url"":""https:\/\/www.shelbournemotors.com\/used-vans\/21997184-renault-kangoo-ml19-blue-d-ci-""}" & vbLf & "{""url"":""https:\/\/www.shelbournemotors.com\/used-vans\/21905531-maxus-deliver-7-e-deliver-7-88""}"
+    End Select
+End Function
+
+Public Function ListPageExpected(ByVal i As Long) As String
+    Select Case i
+    Case 0: ListPageExpected = "cars|21844695" & vbLf & "cars|21975324" & vbLf & "cars|21934005" & vbLf & "cars|21951931" & vbLf & "cars|21753891" & vbLf & "cars|21893520" & vbLf & "cars|21985145" & vbLf & "cars|21951930"
+    Case 1: ListPageExpected = "vans|21905663" & vbLf & "vans|19244476" & vbLf & "vans|21802432" & vbLf & "vans|21862564" & vbLf & "vans|21213403" & vbLf & "vans|21213419" & vbLf & "vans|21997184" & vbLf & "vans|21905531"
+    End Select
+End Function
+
 Private Function Html0() As String
     Dim s As String
     s = s & "<body class=""reg-RGZ7322"">" & vbLf
