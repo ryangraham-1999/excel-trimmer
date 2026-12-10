@@ -12,7 +12,7 @@ Public Sub AddBoardButtons()
     Err.Clear
     Set bar = Application.CommandBars.Add("Price boards", 1, False, True)   ' msoBarTop, not a menu bar, temporary
     If bar Is Nothing Then Exit Sub
-    AddButton bar, "Find car pages (Ctrl+Shift+K)", "RunFindCars"
+    AddButton bar, "Make price boards (Ctrl+Shift+W)", "RunMakeBoards"
     AddButton bar, "Board self-test (Ctrl+Shift+B)", "RunBoardSelfTest"
     AddButton bar, "Trim stock (Ctrl+Shift+T)", "TrimStock"
     AddButton bar, "Trimmer self-test (Ctrl+Shift+Y)", "RunSelfTest"

@@ -29,14 +29,14 @@ Makes the big Word price boards (price, name, reg and mileage, one car per page,
 2. Open Excel (any workbook) and press **Ctrl+Shift+B**.
 3. Word opens with 3 test boards and a box titled **Price board self-test** says `BOARDS PASS ...`. The boards are not saved. Print one to see it, then tell the coordinator whether it looks right.
 
-**If a shortcut key does nothing:** click the **Add-ins** tab in Excel's ribbon (top). A bar called **Price boards** has a button for each action (Find car pages, Board self-test, Trim stock, Trimmer self-test). Or press **Alt+F8**, type `RunFindCars` and click **Run**.
+**If a shortcut key does nothing:** click the **Add-ins** tab in Excel's ribbon (top). A bar called **Price boards** has a button for each action (Make price boards, Board self-test, Trim stock, Trimmer self-test). Or press **Alt+F8**, type `RunMakeBoards` and click **Run**.
 
-### Find car pages from regs (Ctrl+Shift+K, test key)
-Finds each selected reg's page on the Shelbourne site, by reg only (never mileage). It does not make boards yet.
+### Make price boards from regs (Ctrl+Shift+W)
+Finds each selected reg's page on the Shelbourne site, by reg only (never mileage), reads its price, name and mileage fresh, and builds ONE Word file with a page per car.
 
 1. Update first (install line above), open Excel, **select the cells that hold the regs** (for example on the Trimmed tab).
-2. Press **Ctrl+Shift+K**. The status bar shows how far it is; **Esc** stops it and keeps what it found.
-3. A box lists each reg as `found` (with its page), `not found` (the site does not list it) or `not looked up` (stopped or the site could not be reached).
+2. Press **Ctrl+Shift+W** (or the **Make price boards** button on the Add-ins tab). The status bar shows how far it is; **Esc** stops it and keeps what it found.
+3. Word opens with the boards (not saved). A box says how many were made and lists every reg it **skipped** and why: `not found` (the site does not list it), `not looked up` (stopped or the site could not be reached) or a page it could not read. Boards whose name came from the page title are listed under **Check these boards**.
 
 How long: the very first run can take about 14 minutes, because it opens each car page once at one request a second and remembers which reg is on which page (a small file in `%APPDATA%\TrimmerPriceBoards`). After that, a reg it already knows takes about 2 seconds, and a reg for a new car only opens the new cars. The page is always read fresh, so a changed price is never missed; the file only remembers the address. Tell the coordinator the times you see.
 

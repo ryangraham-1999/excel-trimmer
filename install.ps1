@@ -8,7 +8,7 @@
 & {
     $base = 'https://raw.githubusercontent.com/ryangraham-1999/excel-trimmer/main/'
     $modules = @('Trimmer.bas', 'TrimmerSelfTest.bas', 'TrimmerTestData.bas', 'TrimmerKeys.bas', 'TrimmerWatch.cls',
-        'PriceBoardReader.bas', 'PriceBoardLayout.bas', 'PriceBoardWord.bas', 'PriceBoardFinder.bas', 'PriceBoardNet.bas', 'PriceBoardNetFake.bas', 'PriceBoardCache.bas', 'PriceBoardFindKey.bas', 'PriceBoardMenu.bas', 'PriceBoardSelfTest.bas', 'PriceBoardTestData.bas')
+        'PriceBoardReader.bas', 'PriceBoardLayout.bas', 'PriceBoardWord.bas', 'PriceBoardFinder.bas', 'PriceBoardNet.bas', 'PriceBoardNetFake.bas', 'PriceBoardCache.bas', 'PriceBoardSort.bas', 'PriceBoardMake.bas', 'PriceBoardMenu.bas', 'PriceBoardSelfTest.bas', 'PriceBoardTestData.bas')
     $addInName = 'Trimmer.xlam'
     $ErrorActionPreference = 'Stop'
     function Say([string]$text) { Write-Host ('Trimmer: ' + $text) }
@@ -64,7 +64,7 @@
                 @('Ctrl+Shift+T', 'Trimmer', 'TrimStock', 'trim the open Keyloop export'),
                 @('Ctrl+Shift+Y', 'TrimmerSelfTest', 'RunSelfTest', 'trimmer self-test'),
                 @('Ctrl+Shift+B', 'PriceBoardSelfTest', 'RunBoardSelfTest', 'price board self-test (3 test boards in Word)'),
-                @('Ctrl+Shift+K', 'PriceBoardFindKey', 'RunFindCars', 'find car pages for the selected regs'))
+                @('Ctrl+Shift+W', 'PriceBoardMake', 'RunMakeBoards', 'make price boards in Word for the selected regs'))
             foreach ($k in $keyList) {
                 $has = $false
                 try { $cm = $wb.VBProject.VBComponents.Item($k[1]).CodeModule; $has = ($cm.Lines(1, $cm.CountOfLines) -match ('Sub ' + $k[2] + '\b')) } catch { }
@@ -90,7 +90,7 @@
         foreach ($a in @($xl.AddIns)) { if ($a.Name -eq $addInName -and $a.Installed) { $isOn = $true } }
         $keep.Close($false)
         if (-not $isOn) { Say ('the add-in was saved to ' + $target + ' but Excel did not switch it on. Tell the coordinator.'); return }
-        Say 'installed. Close every Excel window, open the Keyloop export again, then press Ctrl+Shift+T to trim it (Ctrl+Shift+Y runs the self-test, Ctrl+Shift+B makes 3 test price boards in Word, Ctrl+Shift+K finds car pages for selected regs).'
+        Say 'installed. Close every Excel window, open the Keyloop export again, then press Ctrl+Shift+T to trim it (Ctrl+Shift+Y runs the self-test, Ctrl+Shift+B makes 3 test price boards in Word, Ctrl+Shift+W makes price boards in Word for the selected regs).'
         Write-Host 'Trimmer: what was installed:'
         foreach ($line in $report) { Write-Host $line }
     }

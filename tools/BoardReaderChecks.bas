@@ -260,6 +260,24 @@ Private Function RunAll(ByVal includeCanary As Boolean) As String
     Check nRun, nFail, failLines, "network failure: not looked up", st(1) & "/" & CStr(Len(prob) > 0), "not looked up/True"
     Check nRun, nFail, failLines, "network failure: cars read so far kept", CStr(CacheLineCount()), "4"
     Check nRun, nFail, failLines, "network failure: one retry", CStr(FakeRequestCount("30000009")), "2"
+    ' stage 3: SortBoards (boards and the skipped list)
+    Dim sa(1 To 6) As String, ss(1 To 6) As String, sh(1 To 6) As String
+    Dim sc(1 To 7) As CarReading, sn As Long, sk As String, snote As String
+    sa(1) = Key(FixtureExpected(0), "reg"): ss(1) = "found": sh(1) = FixtureHtml(0)
+    sa(2) = "zz99 zzz": ss(2) = "not found"
+    sa(3) = Key(FixtureExpected(1), "reg"): ss(3) = "found": sh(3) = FixtureHtml(1)
+    sa(4) = "QQ11QQQ": ss(4) = "not looked up"
+    sa(5) = "AB12CDE": ss(5) = "found": sh(5) = FixtureHtml(2)
+    sa(6) = "BB22BBB": ss(6) = "found": sh(6) = "<html>no car here</html>"
+    SortBoards sa, 6, ss, sh, sc, sn, sk, snote
+    Check nRun, nFail, failLines, "sort: boards made", CStr(sn), "2"
+    Check nRun, nFail, failLines, "sort: first board reg", sc(1).Reg, Key(FixtureExpected(0), "reg")
+    Check nRun, nFail, failLines, "sort: second board reg", sc(2).Reg, Key(FixtureExpected(1), "reg")
+    Check nRun, nFail, failLines, "sort: not found listed", CStr(InStr(sk, "ZZ99ZZZ: not found") > 0), "True"
+    Check nRun, nFail, failLines, "sort: not looked up listed", CStr(InStr(sk, "QQ11QQQ: not looked up") > 0), "True"
+    Check nRun, nFail, failLines, "sort: wrong reg on page listed", CStr(InStr(sk, "AB12CDE: the page shows reg") > 0), "True"
+    Check nRun, nFail, failLines, "sort: unreadable page listed", CStr(InStr(sk, "BB22BBB: Could not read") > 0), "True"
+    Check nRun, nFail, failLines, "sort: four skipped lines", CStr(UBound(Split(sk, vbLf)) + 1), "4"
     FakeStop
     Check nRun, nFail, failLines, "pause is at least one second", CStr(PAUSE_MS >= 1000), "True"
     Check nRun, nFail, failLines, "no search address (list)", CStr(InStr(ListUrl("cars", 3), "search") = 0 And InStr(ListUrl("cars", 3), "?page=3") > 0), "True"
@@ -273,6 +291,7 @@ Private Function RunAll(ByVal includeCanary As Boolean) As String
         nf = Lookup("VA20AAA", st, kd, nmb, hm, prob)
         Check nRun, nFail, failLines, "CANARY lookup (wrong on purpose)", CStr(FakeRequestCount("-x/")), "5"
         FakeStop
+        Check nRun, nFail, failLines, "CANARY sort (wrong on purpose)", CStr(sn), "3"
         Check nRun, nFail, failLines, "CANARY finder (wrong on purpose)", RegFromCarPage(FixtureHtml(0)), "XXX0000"
         Check nRun, nFail, failLines, "CANARY normalise (wrong on purpose)", NormaliseReg("ab 12"), "ab12"
         ec.Mileage = "19": BoardLines ec, l1, l2, l3
