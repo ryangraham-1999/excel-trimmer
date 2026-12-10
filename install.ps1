@@ -1,13 +1,14 @@
 # Installs the trimmer into Excel once (car-coordinator designs/stage-B-trimmer.md section 13).
 # Use: irm https://raw.githubusercontent.com/ryangraham-1999/excel-trimmer/main/install.ps1 | iex
-# It builds the add-in Trimmer.xlam from the five trimmer modules in a hidden Excel of its own (your open
+# It builds the add-in Trimmer.xlam from the trimmer and price board modules in a hidden Excel of its own (your open
 # Excel windows are not touched), saves it in your Excel add-ins folder, switches it on for your Windows user,
 # puts Excel's "Trust access to the VBA project object model" setting back as it was and deletes its temp folder.
-# Afterwards Ctrl+Shift+T inside Excel trims the open export. Run the line again to update.
+# Afterwards Ctrl+Shift+T inside Excel trims the open export and Ctrl+Shift+B runs the price board self-test (3 test boards open in Word). Run the line again to update.
 # It never saves or changes any of your workbooks and contacts no address but the repo below.
 & {
     $base = 'https://raw.githubusercontent.com/ryangraham-1999/excel-trimmer/main/'
-    $modules = @('Trimmer.bas', 'TrimmerSelfTest.bas', 'TrimmerTestData.bas', 'TrimmerKeys.bas', 'TrimmerWatch.cls')
+    $modules = @('Trimmer.bas', 'TrimmerSelfTest.bas', 'TrimmerTestData.bas', 'TrimmerKeys.bas', 'TrimmerWatch.cls',
+        'PriceBoardReader.bas', 'PriceBoardLayout.bas', 'PriceBoardWord.bas', 'PriceBoardSelfTest.bas', 'PriceBoardTestData.bas')
     $addInName = 'Trimmer.xlam'
     $ErrorActionPreference = 'Stop'
     function Say([string]$text) { Write-Host ('Trimmer: ' + $text) }
@@ -62,7 +63,7 @@
         foreach ($a in @($xl.AddIns)) { if ($a.Name -eq $addInName -and $a.Installed) { $isOn = $true } }
         $keep.Close($false)
         if (-not $isOn) { Say ('the add-in was saved to ' + $target + ' but Excel did not switch it on. Tell the coordinator.'); return }
-        Say 'installed. Close every Excel window, open the Keyloop export again, then press Ctrl+Shift+T to trim it (Ctrl+Shift+Y runs the self-test).'
+        Say 'installed. Close every Excel window, open the Keyloop export again, then press Ctrl+Shift+T to trim it (Ctrl+Shift+Y runs the self-test, Ctrl+Shift+B makes 3 test price boards in Word).'
     }
     catch { Say ('stopped: ' + $_.Exception.Message + ' (' + $_.InvocationInfo.Line.Trim() + ') If the trimmer is already installed, close every Excel window and run the line again.') }
     finally {

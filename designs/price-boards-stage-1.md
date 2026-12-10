@@ -177,6 +177,14 @@ Roles: ryan decides; the designer writes designs and briefs; the builder builds 
 ## Stage log
 (filled in by the builder; newest first)
 
+### PB1 step c Code - install, README, CI, stage log - 2026-12-10 UTC
+Built:    install.ps1 lists the five new modules (PriceBoardReader, PriceBoardLayout, PriceBoardWord, PriceBoardSelfTest, PriceBoardTestData); README section "Price boards"; tools/check-install-list.sh; .github/workflows/boards.yml (LibreOffice on ubuntu-latest: install list check, run-board-tests.sh, canary must fail).
+Results:  tools/check-install-list.sh -> INSTALL LIST PASS 10 modules (removing PriceBoardWord.bas from the list on purpose gave INSTALL LIST FAIL 1 problem(s), then restored). tools/run-board-tests.sh -> BOARDS PASS 396/396; canary -> BOARDS FAIL 3 of 398. CI result and the raw-URL 200 check after merge: see the PR.
+Chosen:   the CI canary step fails the job if the canary run passes.
+Skipped:  the Word build itself (needs Word; ryan presses Ctrl+Shift+B on the work PC). Raw file URLs can only answer 200 after ryan merges.
+Found:    none
+Decide:   ryan prints one board and says whether it looks right; fit cost for 3 and 50 boards still unmeasured (needs Word).
+
 ### PB1 step b Code - layout, Word maker, self-test, key - 2026-12-10 14:30 UTC
 #### Contract - PB1 step b
 Done when (verbatim): runner passes with the BoardLines checks (and fails with the canary); the Word build check code is written and its canary builds a blue-price document in a dry compile (LibreOffice cannot run Word: the runner proves only that the module compiles and that every constant in 4.6 appears once, in PriceBoardLayout.bas). Measure and report the fit cost question of 4.6 as "not measured, needs Word" for ryan's PC run.

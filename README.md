@@ -21,6 +21,13 @@ It builds the trimmer as an add-in in your Excel add-ins folder and switches it 
 2. Press **Ctrl+Shift+T**.
 3. Press **Yes** to "Trim ... ?". A box says how many vehicles went into each block: **OK**. The `Trimmed` tab is the last tab. Print or save it yourself if you want to.
 
+## Price boards
+Makes the big Word price boards (price, name, reg and mileage, one car per page, A4 landscape). So far this is the self-test: it builds 3 test boards from saved car pages so you can see the layout. It does not read live web pages yet.
+
+1. Update first: close every Excel window, paste the install line above, press Enter, wait for `Trimmer: installed...`.
+2. Open Excel (any workbook) and press **Ctrl+Shift+B**.
+3. Word opens with 3 test boards and a box titled **Price board self-test** says `BOARDS PASS ...`. The boards are not saved. Print one to see it, then tell the coordinator whether it looks right.
+
 ## Self-test (after installing or updating)
 Press **Ctrl+Shift+Y** in any open workbook. A box titled **Trimmer self-test** shows a line starting `TRIMMER PASS`. It is selected: press **Ctrl+C**, **OK**, and paste it to the coordinator.
 
