@@ -23,7 +23,7 @@ Private Const RESULT_COLS As Long = 10
 Public Const PAD As Long = 1
 Private Const PAD_WIDTH As Double = 8
 ' Column H of the result tab: the price without VAT, for vans only.
-Public Const VAT_COL As Long = 9
+Public Const VAT_COL As Long = 6
 Public Const VAT_HEADING As String = "Price ex VAT"
 Public Const VAT_RATE As Double = 1.2
 ' The list of regs pasted by hand into the result tab (column N, heading in row 1).
@@ -550,7 +550,7 @@ Private Sub WriteResult(ByVal rs As Worksheet, values() As Variant, formats() As
     Dim resultCol As Variant, k As Long
 
     names = Split(KEPT_NAMES, "|")
-    resultCol = Array(1 + PAD, 2 + PAD, 4 + PAD, 6 + PAD, 7 + PAD, 10 + PAD)
+    resultCol = Array(1 + PAD, 2 + PAD, 7 + PAD, 9 + PAD, 4 + PAD, 10 + PAD)
 
     ' Row 1: the headings, once (C7); C, E and H blank.
     For k = 1 To KEPT_COUNT
@@ -598,14 +598,14 @@ Private Sub WriteResult(ByVal rs As Worksheet, values() As Variant, formats() As
     If rs.Columns(1 + PAD).ColumnWidth > MAX_DESCRIPTION_WIDTH Then rs.Columns(1 + PAD).ColumnWidth = MAX_DESCRIPTION_WIDTH
     rs.Columns(2 + PAD).AutoFit
     rs.Columns(4 + PAD).AutoFit
-    rs.Columns(6 + PAD).AutoFit
     rs.Columns(7 + PAD).AutoFit
+    rs.Columns(9 + PAD).AutoFit
     rs.Columns(VAT_COL).AutoFit
     rs.Columns(10 + PAD).AutoFit
     rs.Columns(LIST_COL).AutoFit
     rs.Columns(3 + PAD).ColumnWidth = TICK_BOX_WIDTH
-    rs.Columns(5 + PAD).ColumnWidth = TICK_BOX_WIDTH
-    rs.Columns(9 + PAD).ColumnWidth = TICK_BOX_WIDTH
+    rs.Columns(6 + PAD).ColumnWidth = TICK_BOX_WIDTH
+    rs.Columns(8 + PAD).ColumnWidth = TICK_BOX_WIDTH
 End Sub
 
 ' A van is a vehicle whose description has the word "van" (or "vans") as a whole word, ignoring
