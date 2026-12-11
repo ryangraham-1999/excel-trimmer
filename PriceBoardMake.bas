@@ -7,14 +7,31 @@ Option Explicit
 ' open and unsaved.
 
 Public Sub RunMakeBoards()
+    DoBoards False
+End Sub
+
+' Ctrl+Shift+P: the same lookup for EVERY reg on the sheet (the Reg Number column), but no Word file. Lists every reg whose website price
+' differs from the sheet price (Price ex VAT, else Selling Price), so the website can be fixed.
+Public Sub RunCheckPrices()
+    DoBoards True
+End Sub
+
+Private Sub DoBoards(ByVal checkOnly As Boolean)
     Dim c As Object, regs() As String, n As Long, i As Long, k As Long, v As String, dupe As Boolean
     Dim st() As String, kd() As String, nm() As String, hm() As String, prob As String
     Dim cars() As CarReading, nCars As Long, skipped As String, notes As String
     Dim sp() As String, sv() As String, diffs As String
     Dim doc As Object, wprob As String, msg As String, t As Double
     If Selection Is Nothing Then Exit Sub
-    ReDim regs(1 To Selection.Cells.Count + 1)
-    For Each c In Selection.Cells
+    Dim src As Object
+    Set src = Selection
+    If checkOnly Then Set src = AllRegCells()
+    If src Is Nothing Then
+        MsgBox "This sheet has no ""Reg Number"" column with regs in it (the Trimmed tab has one).", vbInformation, "Check website prices"
+        Exit Sub
+    End If
+    ReDim regs(1 To src.Cells.Count + 1)
+    For Each c In src.Cells
         v = Trim$(CStr(c.Value))
         If Len(NormaliseReg(v)) > 0 Then
             dupe = False
@@ -25,7 +42,7 @@ Public Sub RunMakeBoards()
         End If
     Next c
     If n = 0 Then
-        MsgBox "Select the cells that hold the regs first, then press Ctrl+Shift+W.", vbInformation, "Make price boards"
+        MsgBox "Select the cells that hold the regs first, then press " & IIf(checkOnly, "Ctrl+Shift+P.", "Ctrl+Shift+W."), vbInformation, IIf(checkOnly, "Check website prices", "Make price boards")
         Exit Sub
     End If
     If Len(LoadCacheText(CachePath())) = 0 Then
@@ -37,6 +54,19 @@ Public Sub RunMakeBoards()
     ReDim cars(1 To n + 1)
     ReadSheetPrices regs, n, sp, sv
     SortBoards regs, n, st, hm, sp, sv, cars, nCars, skipped, notes, diffs
+    If checkOnly Then
+        ShowStatus ""
+        msg = "Checked " & n & " reg(s) in " & Format$(Timer - t, "0") & " seconds."
+        If Len(diffs) > 0 Then
+            msg = msg & vbLf & vbLf & "Website price is different from the sheet (fix the website):" & vbLf & diffs
+        ElseIf nCars > 0 Then
+            msg = msg & vbLf & vbLf & "No differences: the website prices match the sheet."
+        End If
+        If Len(skipped) > 0 Then msg = msg & vbLf & vbLf & "Not checked:" & vbLf & skipped
+        If Len(prob) > 0 Then msg = msg & vbLf & vbLf & prob
+        MsgBox msg, IIf(Len(diffs) = 0 And Len(skipped) = 0, vbInformation, vbExclamation), "Check website prices"
+        Exit Sub
+    End If
     If nCars > 0 Then
         ShowStatus "Price boards: making the Word file..."
         Set doc = MakeBoardDocument(cars, nCars, wprob)
@@ -52,7 +82,6 @@ Public Sub RunMakeBoards()
     If Len(skipped) > 0 Then msg = msg & vbLf & vbLf & "Skipped:" & vbLf & skipped
     If Len(notes) > 0 Then msg = msg & vbLf & vbLf & "Check these boards:" & vbLf & notes
     If Len(wprob) > 0 And Not doc Is Nothing Then msg = msg & vbLf & vbLf & "Layout: " & wprob
-    If Len(diffs) > 0 Then msg = msg & vbLf & vbLf & "Website price is different from the sheet (the board uses the sheet price; fix the website):" & vbLf & diffs
     If Len(prob) > 0 Then msg = msg & vbLf & vbLf & prob
     MsgBox msg, IIf(nCars > 0 And Len(skipped) = 0, vbInformation, vbExclamation), "Make price boards"
 End Sub
@@ -64,7 +93,8 @@ Private Sub ReadSheetPrices(ByRef regs() As String, ByVal n As Long, ByRef sp() 
     Dim ws As Object, cReg As Long, cSell As Long, cEx As Long, c As Long, last As Long, r As Long, i As Long
     Dim h As String, vn As String
     ReDim sp(1 To n + 1): ReDim sv(1 To n + 1)
-    Set ws = Selection.Worksheet
+    Set ws = ActiveSheet
+    If Not Selection Is Nothing Then Set ws = Selection.Worksheet
     For c = 1 To ws.UsedRange.Columns.Count + ws.UsedRange.Column
         h = Trim$(CStr(ws.Cells(1, c).Value))
         If h = "Reg Number" Then cReg = c
@@ -89,3 +119,16 @@ Private Sub ReadSheetPrices(ByRef regs() As String, ByVal n As Long, ByRef sp() 
         End If
     Next r
 End Sub
+
+' Every cell under the "Reg Number" heading (row 1) of the active sheet, or Nothing.
+Private Function AllRegCells() As Object
+    Dim ws As Object, c As Long, last As Long
+    Set ws = ActiveSheet
+    For c = 1 To ws.UsedRange.Columns.Count + ws.UsedRange.Column
+        If Trim$(CStr(ws.Cells(1, c).Value)) = "Reg Number" Then
+            last = ws.Cells(ws.Rows.Count, c).End(-4162).Row
+            If last >= 2 Then Set AllRegCells = ws.Range(ws.Cells(2, c), ws.Cells(last, c))
+            Exit Function
+        End If
+    Next c
+End Function
