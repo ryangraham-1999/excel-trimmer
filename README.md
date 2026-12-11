@@ -29,7 +29,7 @@ Makes the big Word price boards (price, name, reg and mileage, one car per page,
 2. Open Excel (any workbook) and press **Ctrl+Shift+B**.
 3. Word opens with 3 test boards and a box titled **Price board self-test** says `BOARDS PASS ...`. The boards are not saved. Print one to see it, then tell the coordinator whether it looks right.
 
-**If a shortcut key does nothing:** click the **Add-ins** tab in Excel's ribbon (top). A bar called **Price boards** has a button for each action (Make price boards, Board self-test, Trim stock, Trimmer self-test). Or press **Alt+F8**, type `RunMakeBoards` and click **Run**.
+**If a shortcut key does nothing:** click the **Add-ins** tab in Excel's ribbon (top). A bar called **Price boards** has a button for each action (Make price boards, Check website prices, Board self-test, Trim stock, Trimmer self-test). Or press **Alt+F8**, type `RunMakeBoards` and click **Run**.
 
 ### Make price boards from regs (Ctrl+Shift+W)
 Finds each selected reg's page on the Shelbourne site, by reg only (never mileage), reads its price, name and mileage fresh, and builds ONE Word file with a page per car.
@@ -39,6 +39,11 @@ Finds each selected reg's page on the Shelbourne site, by reg only (never mileag
 3. Word opens with the boards (not saved). A box says how many were made and lists every reg it **skipped** and why: `not found` (the site does not list it), `not looked up` (stopped or the site could not be reached) or a page it could not read. Boards whose name came from the page title are listed under **Check these boards**.
 
 How long: the very first run can take about 14 minutes, because it opens each car page once at one request a second and remembers which reg is on which page (a small file in `%APPDATA%\TrimmerPriceBoards`). After that, a reg it already knows takes about 2 seconds, and a reg for a new car only opens the new cars. The page is always read fresh, so a changed price is never missed; the file only remembers the address. Tell the coordinator the times you see.
+
+The board price comes from the sheet: **Price ex VAT** when that cell has a number (the board then says "+ VAT"), otherwise **Selling Price**. If neither has a number the website price is used.
+
+### Check website prices (Ctrl+Shift+P)
+Select the regs, press **Ctrl+Shift+P** (or the **Check website prices** button). No Word file is made. A box lists every reg whose website price differs from the sheet price (`REG: sheet £9,995, website £10,495`), so you can fix the website. Regs it could not look up are listed as not checked.
 
 ## Self-test (after installing or updating)
 Press **Ctrl+Shift+Y** in any open workbook. A box titled **Trimmer self-test** shows a line starting `TRIMMER PASS`. It is selected: press **Ctrl+C**, **OK**, and paste it to the coordinator.

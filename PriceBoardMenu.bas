@@ -13,6 +13,7 @@ Public Sub AddBoardButtons()
     Set bar = Application.CommandBars.Add("Price boards", 1, False, True)   ' msoBarTop, not a menu bar, temporary
     If bar Is Nothing Then Exit Sub
     AddButton bar, "Make price boards (Ctrl+Shift+W)", "RunMakeBoards"
+    AddButton bar, "Check website prices (Ctrl+Shift+P)", "RunCheckPrices"
     AddButton bar, "Board self-test (Ctrl+Shift+B)", "RunBoardSelfTest"
     AddButton bar, "Trim stock (Ctrl+Shift+T)", "TrimStock"
     AddButton bar, "Trimmer self-test (Ctrl+Shift+Y)", "RunSelfTest"

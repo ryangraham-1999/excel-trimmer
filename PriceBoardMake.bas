@@ -7,6 +7,16 @@ Option Explicit
 ' open and unsaved.
 
 Public Sub RunMakeBoards()
+    DoBoards False
+End Sub
+
+' Ctrl+Shift+P: the same lookup, but no Word file. Lists every selected reg whose website price
+' differs from the sheet price (Price ex VAT, else Selling Price), so the website can be fixed.
+Public Sub RunCheckPrices()
+    DoBoards True
+End Sub
+
+Private Sub DoBoards(ByVal checkOnly As Boolean)
     Dim c As Object, regs() As String, n As Long, i As Long, k As Long, v As String, dupe As Boolean
     Dim st() As String, kd() As String, nm() As String, hm() As String, prob As String
     Dim cars() As CarReading, nCars As Long, skipped As String, notes As String
@@ -25,7 +35,7 @@ Public Sub RunMakeBoards()
         End If
     Next c
     If n = 0 Then
-        MsgBox "Select the cells that hold the regs first, then press Ctrl+Shift+W.", vbInformation, "Make price boards"
+        MsgBox "Select the cells that hold the regs first, then press " & IIf(checkOnly, "Ctrl+Shift+P.", "Ctrl+Shift+W."), vbInformation, IIf(checkOnly, "Check website prices", "Make price boards")
         Exit Sub
     End If
     If Len(LoadCacheText(CachePath())) = 0 Then
@@ -37,6 +47,19 @@ Public Sub RunMakeBoards()
     ReDim cars(1 To n + 1)
     ReadSheetPrices regs, n, sp, sv
     SortBoards regs, n, st, hm, sp, sv, cars, nCars, skipped, notes, diffs
+    If checkOnly Then
+        ShowStatus ""
+        msg = "Checked " & n & " reg(s) in " & Format$(Timer - t, "0") & " seconds."
+        If Len(diffs) > 0 Then
+            msg = msg & vbLf & vbLf & "Website price is different from the sheet (fix the website):" & vbLf & diffs
+        ElseIf nCars > 0 Then
+            msg = msg & vbLf & vbLf & "No differences: the website prices match the sheet."
+        End If
+        If Len(skipped) > 0 Then msg = msg & vbLf & vbLf & "Not checked:" & vbLf & skipped
+        If Len(prob) > 0 Then msg = msg & vbLf & vbLf & prob
+        MsgBox msg, IIf(Len(diffs) = 0 And Len(skipped) = 0, vbInformation, vbExclamation), "Check website prices"
+        Exit Sub
+    End If
     If nCars > 0 Then
         ShowStatus "Price boards: making the Word file..."
         Set doc = MakeBoardDocument(cars, nCars, wprob)
@@ -52,7 +75,6 @@ Public Sub RunMakeBoards()
     If Len(skipped) > 0 Then msg = msg & vbLf & vbLf & "Skipped:" & vbLf & skipped
     If Len(notes) > 0 Then msg = msg & vbLf & vbLf & "Check these boards:" & vbLf & notes
     If Len(wprob) > 0 And Not doc Is Nothing Then msg = msg & vbLf & vbLf & "Layout: " & wprob
-    If Len(diffs) > 0 Then msg = msg & vbLf & vbLf & "Website price is different from the sheet (the board uses the sheet price; fix the website):" & vbLf & diffs
     If Len(prob) > 0 Then msg = msg & vbLf & vbLf & prob
     MsgBox msg, IIf(nCars > 0 And Len(skipped) = 0, vbInformation, vbExclamation), "Make price boards"
 End Sub
