@@ -10,10 +10,10 @@ Option Explicit
 ' ("REG: reason", lines joined by vbLf). notes is one line per board that needs a look
 ' ("REG: ..."), such as a name taken from the page title.
 Public Sub SortBoards(ByRef asked() As String, ByVal nAsked As Long, ByRef status() As String, _
-        ByRef pageText() As String, ByRef sheetPrice() As String, ByRef sheetVat() As String, ByRef sheetEx() As String, ByRef sheetSell() As String, _
+        ByRef pageText() As String, ByRef sheetPrice() As String, ByRef sheetVat() As String, ByRef sheetRaw() As String, _
         ByRef cars() As CarReading, ByRef nCars As Long, _
         ByRef skipped As String, ByRef notes As String, ByRef priceDiffs As String, ByRef checkRows As String)
-    Dim i As Long, car As CarReading, prob As String, reg As String, cmpText As String, tol As Double
+    Dim i As Long, car As CarReading, prob As String, reg As String
     nCars = 0: skipped = "": notes = "": priceDiffs = "": checkRows = ""
     For i = 1 To nAsked
         reg = NormaliseReg(asked(i))
@@ -21,19 +21,14 @@ Public Sub SortBoards(ByRef asked() As String, ByVal nAsked As Long, ByRef statu
             prob = ReadCarPage(pageText(i), car)
             If Len(prob) > 0 Then
                 skipped = AddLine(skipped, reg & ": " & prob)
-                checkRows = AddLine(checkRows, reg & "|" & sheetPrice(i) & "||Not checked: " & prob)
             ElseIf car.Reg <> reg Then
                 skipped = AddLine(skipped, reg & ": the page shows reg " & car.Reg & ", so no board was made")
-                checkRows = AddLine(checkRows, reg & "|" & sheetPrice(i) & "||Not checked: the page shows reg " & car.Reg)
             Else
-                cmpText = ComparableSheetPrice(sheetEx(i), sheetSell(i), car.VatNote, tol)
-                If Len(cmpText) = 0 Then
-                    checkRows = AddLine(checkRows, reg & "||" & car.Price & "|No sheet price")
-                ElseIf PricesDiffer(cmpText, car.Price, tol) Then
-                    priceDiffs = AddLine(priceDiffs, reg & ": sheet " & cmpText & ", website " & car.Price)
-                    checkRows = AddLine(checkRows, reg & "|" & cmpText & "|" & car.Price & "|Different")
-                Else
-                    checkRows = AddLine(checkRows, reg & "|" & cmpText & "|" & car.Price & "|Same")
+                If Len(sheetPrice(i)) > 0 Then
+                    If PricesDiffer(sheetPrice(i), car.Price, 0) Then
+                        priceDiffs = AddLine(priceDiffs, reg & ": sheet " & sheetPrice(i) & ", website " & car.Price)
+                        checkRows = AddLine(checkRows, reg & "|" & sheetRaw(i) & "|" & sheetPrice(i) & "|" & car.Price & "|" & DiffText(sheetPrice(i), car.Price))
+                    End If
                 End If
                 If Len(sheetPrice(i)) > 0 Then
                     car.Price = sheetPrice(i): car.VatNote = sheetVat(i)
@@ -46,10 +41,8 @@ Public Sub SortBoards(ByRef asked() As String, ByVal nAsked As Long, ByRef statu
             End If
         ElseIf status(i) = "not found" Then
             skipped = AddLine(skipped, reg & ": not found (the website does not list this reg)")
-            checkRows = AddLine(checkRows, reg & "|" & sheetPrice(i) & "||Not checked: not found on the website")
         Else
             skipped = AddLine(skipped, reg & ": not looked up (stopped, or the website could not be reached)")
-            checkRows = AddLine(checkRows, reg & "|" & sheetPrice(i) & "||Not checked: not looked up")
         End If
     Next i
 End Sub
@@ -76,36 +69,22 @@ Public Function PoundText(ByVal v As Double) As String
     PoundText = ChrW(163) & Format$(Int(v + 0.5), "#,##0")
 End Function
 
-' The sheet's Price ex VAT or Selling Price cell as pound text, rounded to the whole pound; "" when it holds no number above 0.
-Public Function SheetCellPound(ByVal x As Variant) As String
+' The price as typed in the sheet cell that SheetBoardPrice used (Price ex VAT when it holds a number, else
+' Selling Price), with its pence: "" & pound sign & "24,994.99". "" when SheetBoardPrice gives "".
+Public Function SheetRawPrice(ByVal exVat As Variant, ByVal selling As Variant) As String
     Dim v As Double
-    SheetCellPound = ""
-    If PriceNumber(x, v) Then If v > 0 Then SheetCellPound = PoundText(v)
+    If Not PriceNumber(exVat, v) Then
+        If Not PriceNumber(selling, v) Then Exit Function
+    End If
+    If v <= 0 Then Exit Function
+    SheetRawPrice = ChrW(163) & Format$(v, "#,##0.00")
 End Function
 
-' The sheet price to compare with the website's, on the same VAT basis. A website price marked
-' "+ VAT" is compared with Price ex VAT (or Selling Price / 1.2 when that is blank); any other
-' website price is an inc-VAT price and is compared with Selling Price (or Price ex VAT x 1.2).
-' tol is how many pounds apart still counts as the same: 0 for a straight cell, 1 when the
-' figure was worked out with 1.2. "" when the sheet has nothing to compare.
-Public Function ComparableSheetPrice(ByVal exText As String, ByVal sellText As String, ByVal siteVat As String, ByRef tol As Double) As String
-    Dim e As Double, s As Double
-    tol = 0: ComparableSheetPrice = ""
-    If Len(exText) > 0 Then PriceNumber exText, e
-    If Len(sellText) > 0 Then PriceNumber sellText, s
-    If Len(siteVat) > 0 Then
-        If e > 0 Then
-            ComparableSheetPrice = exText
-        ElseIf s > 0 Then
-            ComparableSheetPrice = PoundText(s / 1.2): tol = 1
-        End If
-    Else
-        If s > 0 Then
-            ComparableSheetPrice = sellText
-        ElseIf e > 0 Then
-            ComparableSheetPrice = PoundText(e * 1.2): tol = 1
-        End If
-    End If
+' "Sheet 15 higher" / "Sheet 15 lower": by how many pounds the sheet price is above or below the website's.
+Private Function DiffText(ByVal sheetP As String, ByVal siteP As String) As String
+    Dim x As Double, y As Double
+    If Not PriceNumber(sheetP, x) Or Not PriceNumber(siteP, y) Then DiffText = "Different": Exit Function
+    If x > y Then DiffText = "Sheet " & ChrW(163) & Format$(x - y, "#,##0") & " higher" Else DiffText = "Sheet " & ChrW(163) & Format$(y - x, "#,##0") & " lower"
 End Function
 
 Private Function PriceNumber(ByVal x As Variant, ByRef v As Double) As Boolean
