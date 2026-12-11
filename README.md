@@ -43,7 +43,7 @@ How long: the very first run can take about 14 minutes, because it opens each ca
 The board price comes from the sheet: **Price ex VAT** when that cell has a number (the board then says "+ VAT"), otherwise **Selling Price**. If neither has a number the website price is used.
 
 ### Check website prices (Ctrl+Shift+P)
-Press **Ctrl+Shift+P** on the Trimmed tab (no need to select anything: it checks every reg in the **Reg Number** column) (or the **Check website prices** button). No Word file is made. A box lists every reg whose website price differs from the sheet price (`REG: sheet £9,995, website £10,495`), so you can fix the website. Regs it could not look up are listed as not checked.
+Press **Ctrl+Shift+P** on the Trimmed tab (no need to select anything: it checks every reg in the **Reg Number** column) (or the **Check website prices** button). No Word file is made. The results go into a new tab called **Price check** (then **Price check (2)** and so on), a table with one row per reg: Reg, Sheet price, Website price, Result (`Same`, `Different`, `No sheet price` or `Not checked: ...`). Rows that are not `Same` are in bold, so you can filter on Result and fix the website.
 
 ## Self-test (after installing or updating)
 Press **Ctrl+Shift+Y** in any open workbook. A box titled **Trimmer self-test** shows a line starting `TRIMMER PASS`. It is selected: press **Ctrl+C**, **OK**, and paste it to the coordinator.
