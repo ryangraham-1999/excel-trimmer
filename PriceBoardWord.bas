@@ -64,6 +64,7 @@ Public Function BuildBoardDocument(cars() As CarReading, ByVal count As Long, _
             para.Range.Font.Bold = True
             para.SpaceBefore = 0
             para.SpaceAfter = 0
+            para.LineSpacingRule = 0   ' wdLineSpaceSingle
         Next k
         With sec.Range.Paragraphs(1)
             .SpaceBefore = BOARD_SPACE_BEFORE_PT

@@ -18,8 +18,8 @@ Public Const BOARD_NAME_START_PT As Double = 38
 Public Const BOARD_NAME_MIN_PT As Double = 20
 Public Const BOARD_NAME_STEP_PT As Double = 2
 Public Const BOARD_REG_PT As Double = 20
-Public Const BOARD_SPACE_BEFORE_PT As Double = 60   ' before the price paragraph only
-Public Const BOARD_SPACE_AFTER_PT As Double = 6     ' after the price and name paragraphs
+Public Const BOARD_SPACE_BEFORE_PT As Double = 0    ' no vertical spacing (ryan 11 Dec)
+Public Const BOARD_SPACE_AFTER_PT As Double = 0
 Public Const BOARD_PRICE_R As Long = 255            ' price colour: red
 Public Const BOARD_PRICE_G As Long = 0
 Public Const BOARD_PRICE_B As Long = 0
@@ -33,8 +33,8 @@ Public Sub BoardLines(ByRef car As CarReading, ByRef line1 As String, _
     Dim digits As String, mileText As String
     line1 = car.Price
     If Len(car.VatNote) > 0 Then line1 = line1 & " " & car.VatNote
-    line2 = car.Name
-    If Len(car.Year) > 0 Then line2 = car.Year & " " & car.Name
+    line2 = DedupeWords(car.Name)
+    If Len(car.Year) > 0 Then line2 = DedupeWords(car.Year & " " & car.Name)
     digits = Replace(car.Mileage, ",", "")
     If Len(digits) > 0 And IsNumeric(digits) Then
         If CDbl(digits) < BOARD_DELIVERY_BELOW Then
@@ -47,3 +47,31 @@ Public Sub BoardLines(ByRef car As CarReading, ByRef line1 As String, _
     End If
     line3 = car.Reg & BOARD_REG_GAP & mileText
 End Sub
+
+' Drops a run of words that repeats straight after itself, ignoring case ("E-TECH E-Tech" -> "E-TECH").
+Public Function DedupeWords(ByVal txt As String) As String
+    Dim w() As String, i As Long, j As Long, k As Long, n As Long, same As Boolean
+    Do While InStr(txt, "  ") > 0: txt = Replace(txt, "  ", " "): Loop
+    w = Split(Trim$(txt), " ")
+    n = UBound(w) + 1
+    i = 0
+    Do While i < n
+        For k = 3 To 1 Step -1
+            If i + 2 * k <= n Then
+                same = True
+                For j = 0 To k - 1
+                    If LCase$(w(i + j)) <> LCase$(w(i + k + j)) Then same = False: Exit For
+                Next j
+                If same Then
+                    For j = i + k To n - k - 1: w(j) = w(j + k): Next j
+                    n = n - k
+                    k = 4   ' check this spot again
+                End If
+            End If
+        Next k
+        i = i + 1
+    Loop
+    If n <= 0 Then DedupeWords = "": Exit Function
+    ReDim Preserve w(0 To n - 1)
+    DedupeWords = Join(w, " ")
+End Function
