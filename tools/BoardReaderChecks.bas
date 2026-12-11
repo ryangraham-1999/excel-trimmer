@@ -71,6 +71,20 @@ Private Function Lookup(ByVal regs As String, ByRef st() As String, ByRef kd() A
     Lookup = FindCarPages(a, n, CachePathForChecks(), st, kd, nm, hm, prob)
 End Function
 
+' Runs the price check lookup for regs given as "A|B|C".
+Private Function ListLookup(ByVal regs As String, ByRef st() As String, ByRef kd() As String, ByRef nm() As String, _
+        ByRef pr() As String, ByRef vt() As String, ByRef prob As String) As Long
+    Dim a() As String, n As Long, i As Long, parts() As String
+    parts = Split(regs, "|")
+    n = UBound(parts) + 1
+    ReDim a(1 To n)
+    For i = 1 To n
+        a(i) = parts(i - 1)
+    Next i
+    FakeClearLog
+    ListLookup = FindListPrices(a, n, CachePathForChecks(), st, kd, nm, pr, vt, prob)
+End Function
+
 Private Function CacheLineCount() As Long
     Dim a() As String, b() As String, c() As String
     CacheLineCount = CacheParse(LoadCacheText(CachePathForChecks()), a, b, c)
@@ -297,6 +311,25 @@ Private Function RunAll(ByVal includeCanary As Boolean) As String
     Check nRun, nFail, failLines, "sort: wrong reg on page listed", CStr(InStr(sk, "AB12CDE: the page shows reg") > 0), "True"
     Check nRun, nFail, failLines, "sort: unreadable page listed", CStr(InStr(sk, "BB22BBB: Could not read") > 0), "True"
     Check nRun, nFail, failLines, "sort: four skipped lines", CStr(UBound(Split(sk, vbLf)) + 1), "4"
+    ' the price check reads prices from the list pages, fresh every run
+    Dim lk() As String, ln() As String, lp() As String, lv() As String
+    Dim pst() As String, pkd() As String, pnm() As String, ppr() As String, pvt() As String, pf As Long
+    Check nRun, nFail, failLines, "list offers: parsed", CStr(ParseListOffers("x{""price"":""\u00a37,995.00"",""url"":""https:\/\/w.test\/used-cars\/21844695-dacia""},{""price"":""\u00a319,995.00 + VAT"",""url"":""https:\/\/w.test\/used-vans\/19244476-ford""}", lk, ln, lp, lv)), "2"
+    Check nRun, nFail, failLines, "list offers: car price", lk(1) & ln(1) & lp(1) & "/" & lv(1), "cars21844695" & ChrW(163) & "7,995/"
+    Check nRun, nFail, failLines, "list offers: van price and VAT", lk(2) & ln(2) & lp(2) & "/" & lv(2), "vans19244476" & ChrW(163) & "19,995/+ VAT"
+    FakeStart FakeLines("1000")
+    ClearCacheFile
+    pf = ListLookup("VA20AAA|ZZ99ZZZ|BB02BBB", pst, pkd, pnm, ppr, pvt, prob)
+    Check nRun, nFail, failLines, "list price: found two", CStr(pf) & "/" & pst(1) & "/" & pst(2) & "/" & pst(3), "2/found/not found/found"
+    Check nRun, nFail, failLines, "list price: price from the list", ppr(1) & "/" & ppr(3), ChrW(163) & "1000/" & ChrW(163) & "1000"
+    Check nRun, nFail, failLines, "list price: address", pkd(1) & pnm(1), "vans30000020"
+    FakeSetCars FakeLines("1500")
+    pf = ListLookup("VA20AAA|BB02BBB", pst, pkd, pnm, ppr, pvt, prob)
+    Check nRun, nFail, failLines, "list price: never from cache, price is fresh", ppr(1) & "/" & ppr(2), ChrW(163) & "1500/" & ChrW(163) & "1500"
+    Check nRun, nFail, failLines, "list price: known cars need no car page", CStr(FakeRequestCount("-x/")), "0"
+    Check nRun, nFail, failLines, "list price: pauses", CStr(FakePauses()), CStr(FakeRequestCount("") - 1)
+    FakeStop
+    ClearCacheFile
     Check nRun, nFail, failLines, "bar: half", BarText(50, "x"), "Price boards  " & String(10, ChrW(9608)) & String(10, ChrW(9617)) & "  50%  x"
     Check nRun, nFail, failLines, "bar: clamps", CStr(InStr(BarText(250, "x"), "100%") > 0 And InStr(BarText(-5, "x"), " 0%") > 0), "True"
     FakeStop

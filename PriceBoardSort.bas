@@ -47,6 +47,37 @@ Public Sub SortBoards(ByRef asked() As String, ByVal nAsked As Long, ByRef statu
     Next i
 End Sub
 
+' The price check: for each asked reg found on the list pages, compares the sheet price with the
+' website's list price (same rule as the boards: whole pounds, VAT differences are flagged).
+' checkRows: lines "reg|raw|rounded|site|result|address" for mismatches only; priceDiffs: one
+' "REG: sheet .., website .." line per mismatch; skipped: regs that could not be checked, with the reason;
+' nCompared: how many regs had a sheet price and a website price to compare.
+Public Sub ComparePrices(ByRef asked() As String, ByVal nAsked As Long, ByRef status() As String, _
+        ByRef kindIn() As String, ByRef numIn() As String, ByRef sitePrice() As String, _
+        ByRef sheetPrice() As String, ByRef sheetRaw() As String, ByRef nCompared As Long, _
+        ByRef skipped As String, ByRef priceDiffs As String, ByRef checkRows As String)
+    Dim i As Long, reg As String
+    nCompared = 0: skipped = "": priceDiffs = "": checkRows = ""
+    For i = 1 To nAsked
+        reg = NormaliseReg(asked(i))
+        If status(i) = "found" Then
+            If Len(sheetPrice(i)) = 0 Then
+                skipped = AddLine(skipped, reg & ": no price on the sheet")
+            Else
+                nCompared = nCompared + 1
+                If PricesDiffer(sheetPrice(i), sitePrice(i), 0) Then
+                    priceDiffs = AddLine(priceDiffs, reg & ": sheet " & sheetPrice(i) & ", website " & sitePrice(i))
+                    checkRows = AddLine(checkRows, reg & "|" & sheetRaw(i) & "|" & sheetPrice(i) & "|" & sitePrice(i) & "|" & DiffText(sheetPrice(i), sitePrice(i)) & "|" & CarUrl(kindIn(i), numIn(i)))
+                End If
+            End If
+        ElseIf status(i) = "not found" Then
+            skipped = AddLine(skipped, reg & ": not found (the website does not list this reg)")
+        Else
+            skipped = AddLine(skipped, reg & ": not looked up (stopped, or the website could not be reached)")
+        End If
+    Next i
+End Sub
+
 ' The board price taken from the sheet: the Price ex VAT cell when it holds a number (then the
 ' board says "+ VAT", vatNote), else the Selling Price cell when it holds a number, else "" (the
 ' board then keeps the website price). Text such as "POA" or "1,200" typed as text counts only if
