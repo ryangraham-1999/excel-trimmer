@@ -53,7 +53,7 @@ Private Sub DoBoards(ByVal checkOnly As Boolean)
     FindCarPages regs, n, CachePath(), st, kd, nm, hm, prob
     ReDim cars(1 To n + 1)
     ReadSheetPrices regs, n, sp, sv, sr
-    SortBoards regs, n, st, hm, sp, sv, sr, cars, nCars, skipped, notes, diffs, resultRows
+    SortBoards regs, n, st, hm, kd, nm, sp, sv, sr, cars, nCars, skipped, notes, diffs, resultRows
     If checkOnly Then
         ShowStatus ""
         msg = "Checked " & n & " reg(s) in " & Format$(Timer - t, "0") & " seconds."
@@ -138,7 +138,7 @@ Private Function AllRegCells() As Object
 End Function
 
 ' Writes the check results into a new tab "Price check" (or "Price check (2)" ...) after the active
-' sheet, as a table of the mismatches only: Reg, CDK price, CDK price rounded, Website price, Result. resultRows = lines "reg|raw|rounded|site|result".
+' sheet, as a table of the mismatches only: Reg, CDK price, CDK price rounded, Website price, Result, Link. resultRows = lines "reg|raw|rounded|site|result|address".
 ' Returns the tab's name, or "" if it could not be made.
 Private Function WritePriceCheckTab(ByVal resultRows As String) As String
     Dim wb As Object, ws As Object, nm As String, k As Long, r As Long, parts() As String, lines() As String, ex As Boolean
@@ -156,8 +156,8 @@ Private Function WritePriceCheckTab(ByVal resultRows As String) As String
     Set ws = wb.Worksheets.Add(After:=ActiveSheet)
     ws.Name = nm
     ws.Cells(1, 1).Value = "Reg": ws.Cells(1, 2).Value = "CDK price"
-    ws.Cells(1, 3).Value = "CDK price rounded": ws.Cells(1, 4).Value = "Website price": ws.Cells(1, 5).Value = "Result"
-    ws.Range("A1:E1").Font.Bold = True
+    ws.Cells(1, 3).Value = "CDK price rounded": ws.Cells(1, 4).Value = "Website price": ws.Cells(1, 5).Value = "Result": ws.Cells(1, 6).Value = "Link"
+    ws.Range("A1:F1").Font.Bold = True
     If Len(resultRows) > 0 Then
         lines = Split(resultRows, vbLf)
         For r = 0 To UBound(lines)
@@ -167,11 +167,12 @@ Private Function WritePriceCheckTab(ByVal resultRows As String) As String
             ws.Cells(r + 2, 3).NumberFormat = "@": ws.Cells(r + 2, 3).Value = parts(2)
             ws.Cells(r + 2, 4).NumberFormat = "@": ws.Cells(r + 2, 4).Value = parts(3)
             ws.Cells(r + 2, 5).Value = parts(4)
+            ws.Hyperlinks.Add ws.Cells(r + 2, 6), parts(5), , , "Open the car page"
         Next r
     End If
     On Error Resume Next
-    ws.ListObjects.Add 1, ws.Range(ws.Cells(1, 1), ws.Cells(UBound(Split(resultRows, vbLf)) + 2, 5)), , 1
-    ws.Range("A:E").EntireColumn.AutoFit
+    ws.ListObjects.Add 1, ws.Range(ws.Cells(1, 1), ws.Cells(UBound(Split(resultRows, vbLf)) + 2, 6)), , 1
+    ws.Range("A:F").EntireColumn.AutoFit
     On Error GoTo Failed
     WritePriceCheckTab = nm
     Exit Function

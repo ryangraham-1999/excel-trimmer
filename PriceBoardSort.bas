@@ -10,7 +10,7 @@ Option Explicit
 ' ("REG: reason", lines joined by vbLf). notes is one line per board that needs a look
 ' ("REG: ..."), such as a name taken from the page title.
 Public Sub SortBoards(ByRef asked() As String, ByVal nAsked As Long, ByRef status() As String, _
-        ByRef pageText() As String, ByRef sheetPrice() As String, ByRef sheetVat() As String, ByRef sheetRaw() As String, _
+        ByRef pageText() As String, ByRef kindIn() As String, ByRef numIn() As String, ByRef sheetPrice() As String, ByRef sheetVat() As String, ByRef sheetRaw() As String, _
         ByRef cars() As CarReading, ByRef nCars As Long, _
         ByRef skipped As String, ByRef notes As String, ByRef priceDiffs As String, ByRef checkRows As String)
     Dim i As Long, car As CarReading, prob As String, reg As String
@@ -27,7 +27,7 @@ Public Sub SortBoards(ByRef asked() As String, ByVal nAsked As Long, ByRef statu
                 If Len(sheetPrice(i)) > 0 Then
                     If PricesDiffer(sheetPrice(i), car.Price, 0) Then
                         priceDiffs = AddLine(priceDiffs, reg & ": sheet " & sheetPrice(i) & ", website " & car.Price)
-                        checkRows = AddLine(checkRows, reg & "|" & sheetRaw(i) & "|" & sheetPrice(i) & "|" & car.Price & "|" & DiffText(sheetPrice(i), car.Price))
+                        checkRows = AddLine(checkRows, reg & "|" & sheetRaw(i) & "|" & sheetPrice(i) & "|" & car.Price & "|" & DiffText(sheetPrice(i), car.Price) & "|" & CarUrl(kindIn(i), numIn(i)))
                     End If
                 End If
                 If Len(sheetPrice(i)) > 0 Then
