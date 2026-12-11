@@ -266,14 +266,22 @@ Private Function RunAll(ByVal includeCanary As Boolean) As String
     Check nRun, nFail, failLines, "network failure: one retry", CStr(FakeRequestCount("30000009")), "2"
     ' stage 3: SortBoards (boards and the skipped list)
     Dim sa(1 To 6) As String, ss(1 To 6) As String, sh(1 To 6) As String
-    Dim sc(1 To 7) As CarReading, sn As Long, sk As String, snote As String
+    Dim sc(1 To 7) As CarReading, sn As Long, sk As String, snote As String, sdiff As String
+    Dim spr(1 To 6) As String, svt(1 To 6) As String, vn As String
     sa(1) = Key(FixtureExpected(0), "reg"): ss(1) = "found": sh(1) = FixtureHtml(0)
     sa(2) = "zz99 zzz": ss(2) = "not found"
     sa(3) = Key(FixtureExpected(1), "reg"): ss(3) = "found": sh(3) = FixtureHtml(1)
     sa(4) = "QQ11QQQ": ss(4) = "not looked up"
     sa(5) = "AB12CDE": ss(5) = "found": sh(5) = FixtureHtml(2)
     sa(6) = "BB22BBB": ss(6) = "found": sh(6) = "<html>no car here</html>"
-    SortBoards sa, 6, ss, sh, sc, sn, sk, snote
+    spr(1) = SheetBoardPrice(Empty, 1234, vn): svt(1) = vn
+    spr(3) = SheetBoardPrice(1000.5, 2000, vn): svt(3) = vn
+    SortBoards sa, 6, ss, sh, spr, svt, sc, sn, sk, snote, sdiff
+    Check nRun, nFail, failLines, "sheet price: selling price used", sc(1).Price & "/" & sc(1).VatNote, ChrW(163) & "1,234/"
+    Check nRun, nFail, failLines, "sheet price: ex VAT wins, with + VAT", sc(2).Price & "/" & sc(2).VatNote, ChrW(163) & "1,000.50/+ VAT"
+    Check nRun, nFail, failLines, "sheet price: differences listed", CStr(InStr(sdiff, Key(FixtureExpected(0), "reg") & ": sheet ") > 0), "True"
+    Check nRun, nFail, failLines, "sheet price: blank cells give nothing", SheetBoardPrice(Empty, "POA", vn) & "|" & SheetBoardPrice("", "", vn), "|"
+    Check nRun, nFail, failLines, "sheet price: ex VAT blank uses selling", SheetBoardPrice("", 9995, vn) & "/" & vn, ChrW(163) & "9,995/"
     Check nRun, nFail, failLines, "sort: boards made", CStr(sn), "2"
     Check nRun, nFail, failLines, "sort: first board reg", sc(1).Reg, Key(FixtureExpected(0), "reg")
     Check nRun, nFail, failLines, "sort: second board reg", sc(2).Reg, Key(FixtureExpected(1), "reg")
