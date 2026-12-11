@@ -187,7 +187,7 @@ Private Function Listing(ByVal rs As Worksheet) As String
     For r = 1 To lastRow
         line = ""
         For c = 1 To LISTED_COLS
-            cellText = ListedCell(rs.Cells(r, Trimmer.PAD + IIf(c + Trimmer.PAD >= Trimmer.VAT_COL, c + 1, c)), c)
+            cellText = ListedCell(rs.Cells(r, Trimmer.PAD + Choose(c, 1, 2, 3, 7, 8, 9, 4, 6, 10)), c)
             If c = 3 And cellText = TICK Then vehicles = vehicles + 1
             line = line & IIf(c = 1, "", SEP) & cellText
         Next c
@@ -332,8 +332,8 @@ Private Function PairingProblem(ByVal rs As Worksheet) As String
     For r = 2 To lastRow
         If HasFourThinBorders(rs.Cells(r, 3 + Trimmer.PAD)) Then
             If IsEmpty(rs.Cells(r, 2 + Trimmer.PAD).Value) Then reg = "" Else reg = CStr(rs.Cells(r, 2 + Trimmer.PAD).Value)
-            pence = CLng(Round(CDbl(rs.Cells(r, 7 + Trimmer.PAD).Value) * 100, 0))
-            want = "Car " & reg & " m" & Shortest(CDbl(rs.Cells(r, 6 + Trimmer.PAD).Value)) & " p" & pence
+            pence = CLng(Round(CDbl(rs.Cells(r, 4 + Trimmer.PAD).Value) * 100, 0))
+            want = "Car " & reg & " m" & Shortest(CDbl(rs.Cells(r, 9 + Trimmer.PAD).Value)) & " p" & pence
             If CStr(rs.Cells(r, 1 + Trimmer.PAD).Value) <> want Then
                 PairingProblem = BIG_CASE & " row " & r & ": expected """ & want & """ got """ & CStr(rs.Cells(r, 1 + Trimmer.PAD).Value) & """"
                 Exit Function
