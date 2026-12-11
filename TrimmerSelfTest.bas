@@ -182,12 +182,12 @@ Private Function Listing(ByVal rs As Worksheet) As String
     Dim lastRow As Long, r As Long, c As Long, line As String, cellText As String, vehicles As Long
     Dim parts() As String, n As Long
 
-    lastRow = LastRowOf(rs, LISTED_COLS + 1)
+    lastRow = LastRowOf(rs, LISTED_COLS + 1 + Trimmer.PAD)
     ReDim parts(1 To lastRow + 1)
     For r = 1 To lastRow
         line = ""
         For c = 1 To LISTED_COLS
-            cellText = ListedCell(rs.Cells(r, IIf(c >= Trimmer.VAT_COL, c + 1, c)), c)
+            cellText = ListedCell(rs.Cells(r, Trimmer.PAD + IIf(c + Trimmer.PAD >= Trimmer.VAT_COL, c + 1, c)), c)
             If c = 3 And cellText = TICK Then vehicles = vehicles + 1
             line = line & IIf(c = 1, "", SEP) & cellText
         Next c
@@ -328,14 +328,14 @@ End Function
 ' "Car <Reg Number> m<Mileage> p<Selling Price in pence>", so a row split up is found.
 Private Function PairingProblem(ByVal rs As Worksheet) As String
     Dim r As Long, lastRow As Long, want As String, reg As String, pence As Long
-    lastRow = LastRowOf(rs, LISTED_COLS + 1)
+    lastRow = LastRowOf(rs, LISTED_COLS + 1 + Trimmer.PAD)
     For r = 2 To lastRow
-        If HasFourThinBorders(rs.Cells(r, 3)) Then
-            If IsEmpty(rs.Cells(r, 2).Value) Then reg = "" Else reg = CStr(rs.Cells(r, 2).Value)
-            pence = CLng(Round(CDbl(rs.Cells(r, 7).Value) * 100, 0))
-            want = "Car " & reg & " m" & Shortest(CDbl(rs.Cells(r, 6).Value)) & " p" & pence
-            If CStr(rs.Cells(r, 1).Value) <> want Then
-                PairingProblem = BIG_CASE & " row " & r & ": expected """ & want & """ got """ & CStr(rs.Cells(r, 1).Value) & """"
+        If HasFourThinBorders(rs.Cells(r, 3 + Trimmer.PAD)) Then
+            If IsEmpty(rs.Cells(r, 2 + Trimmer.PAD).Value) Then reg = "" Else reg = CStr(rs.Cells(r, 2 + Trimmer.PAD).Value)
+            pence = CLng(Round(CDbl(rs.Cells(r, 7 + Trimmer.PAD).Value) * 100, 0))
+            want = "Car " & reg & " m" & Shortest(CDbl(rs.Cells(r, 6 + Trimmer.PAD).Value)) & " p" & pence
+            If CStr(rs.Cells(r, 1 + Trimmer.PAD).Value) <> want Then
+                PairingProblem = BIG_CASE & " row " & r & ": expected """ & want & """ got """ & CStr(rs.Cells(r, 1 + Trimmer.PAD).Value) & """"
                 Exit Function
             End If
         End If
