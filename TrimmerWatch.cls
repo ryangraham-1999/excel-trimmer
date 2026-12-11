@@ -10,7 +10,7 @@ Attribute VB_Exposed = False
 Option Explicit
 
 ' Watches every open workbook (while the add-in is loaded): when regs are pasted or typed into
-' column L of a Trimmed tab, ticks the matching vehicles in column C (Trimmer.TickFromList).
+' column N of a Trimmed tab, ticks the matching vehicles in column D (Trimmer.TickFromList).
 Private WithEvents App As Application
 
 Public Sub Start()

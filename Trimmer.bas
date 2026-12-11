@@ -18,12 +18,16 @@ Private Const OTHER_BLOCK As String = "Other"
 
 Private Const KEPT_COUNT As Long = 6
 Private Const RESULT_COLS As Long = 10
+' The result tab starts this many blank columns in from the left (column A is left empty so the
+' printed sheet has room for a clipboard clip). Every column below is counted after this gap.
+Public Const PAD As Long = 1
+Private Const PAD_WIDTH As Double = 8
 ' Column H of the result tab: the price without VAT, for vans only.
-Public Const VAT_COL As Long = 8
+Public Const VAT_COL As Long = 9
 Public Const VAT_HEADING As String = "Price ex VAT"
 Public Const VAT_RATE As Double = 1.2
-' The list of regs pasted by hand into the result tab (column L, heading in row 1).
-Public Const LIST_COL As Long = 13
+' The list of regs pasted by hand into the result tab (column N, heading in row 1).
+Public Const LIST_COL As Long = 14
 Public Const LIST_HEADING As String = "From Movement Sheet"
 Private Const MAX_DESCRIPTION_WIDTH As Double = 60
 Private Const TICK_BOX_WIDTH As Double = 4
@@ -546,13 +550,13 @@ Private Sub WriteResult(ByVal rs As Worksheet, values() As Variant, formats() As
     Dim resultCol As Variant, k As Long
 
     names = Split(KEPT_NAMES, "|")
-    resultCol = Array(1, 2, 4, 6, 7, 10)
+    resultCol = Array(1 + PAD, 2 + PAD, 4 + PAD, 6 + PAD, 7 + PAD, 10 + PAD)
 
     ' Row 1: the headings, once (C7); C, E and H blank.
     For k = 1 To KEPT_COUNT
         rs.Cells(1, resultCol(k - 1)).Value = names(k - 1)
     Next k
-    With rs.Range(rs.Cells(1, 1), rs.Cells(1, RESULT_COLS))
+    With rs.Range(rs.Cells(1, 1 + PAD), rs.Cells(1, RESULT_COLS + PAD))
         .Font.Bold = True
         .Borders(xlEdgeBottom).LineStyle = xlContinuous
         .Borders(xlEdgeBottom).Weight = xlThin
@@ -566,13 +570,13 @@ Private Sub WriteResult(ByVal rs As Worksheet, values() As Variant, formats() As
     r = 3
     pos = 0
     For b = 1 To lastBlock
-        rs.Cells(r, 1).Value = BlockName(b)
-        rs.Cells(r, 1).Font.Bold = True
-        rs.Cells(r, 1).Font.Size = 12
+        rs.Cells(r, 1 + PAD).Value = BlockName(b)
+        rs.Cells(r, 1 + PAD).Font.Bold = True
+        rs.Cells(r, 1 + PAD).Font.Size = 12
         r = r + 1
         If blockCount(b) = 0 Then
-            rs.Cells(r, 1).Value = NONE_TEXT
-            rs.Cells(r, 1).Font.Italic = True
+            rs.Cells(r, 1 + PAD).Value = NONE_TEXT
+            rs.Cells(r, 1 + PAD).Font.Italic = True
             r = r + 1
         Else
             firstRow = r
@@ -584,23 +588,24 @@ Private Sub WriteResult(ByVal rs As Worksheet, values() As Variant, formats() As
                 WriteExVat rs.Cells(r, VAT_COL), values(order(pos), 1), values(order(pos), 5), formats(order(pos), 5)
                 r = r + 1
             Next i
-            TickBoxes rs.Range(rs.Cells(firstRow, 1), rs.Cells(r - 1, RESULT_COLS))
+            TickBoxes rs.Range(rs.Cells(firstRow, 1 + PAD), rs.Cells(r - 1, RESULT_COLS + PAD))
         End If
         If b < lastBlock Then r = r + 1
     Next b
 
-    rs.Columns(1).AutoFit
-    If rs.Columns(1).ColumnWidth > MAX_DESCRIPTION_WIDTH Then rs.Columns(1).ColumnWidth = MAX_DESCRIPTION_WIDTH
-    rs.Columns(2).AutoFit
-    rs.Columns(4).AutoFit
-    rs.Columns(6).AutoFit
-    rs.Columns(7).AutoFit
+    rs.Columns(1).ColumnWidth = PAD_WIDTH
+    rs.Columns(1 + PAD).AutoFit
+    If rs.Columns(1 + PAD).ColumnWidth > MAX_DESCRIPTION_WIDTH Then rs.Columns(1 + PAD).ColumnWidth = MAX_DESCRIPTION_WIDTH
+    rs.Columns(2 + PAD).AutoFit
+    rs.Columns(4 + PAD).AutoFit
+    rs.Columns(6 + PAD).AutoFit
+    rs.Columns(7 + PAD).AutoFit
     rs.Columns(VAT_COL).AutoFit
-    rs.Columns(10).AutoFit
+    rs.Columns(10 + PAD).AutoFit
     rs.Columns(LIST_COL).AutoFit
-    rs.Columns(3).ColumnWidth = TICK_BOX_WIDTH
-    rs.Columns(5).ColumnWidth = TICK_BOX_WIDTH
-    rs.Columns(9).ColumnWidth = TICK_BOX_WIDTH
+    rs.Columns(3 + PAD).ColumnWidth = TICK_BOX_WIDTH
+    rs.Columns(5 + PAD).ColumnWidth = TICK_BOX_WIDTH
+    rs.Columns(9 + PAD).ColumnWidth = TICK_BOX_WIDTH
 End Sub
 
 ' A van is a vehicle whose description has the word "van" (or "vans") as a whole word, ignoring
@@ -637,7 +642,7 @@ Private Sub WriteExVat(ByVal c As Range, ByVal desc As Variant, ByVal price As V
     c.Value = Round(CDbl(price) / VAT_RATE, 2)
 End Sub
 
-' Puts a tick in column C beside every vehicle whose reg is in the pasted list (column L, from
+' Puts a tick in column D beside every vehicle whose reg is in the pasted list (column N, from
 ' row 2 down). Regs match ignoring capitals and spaces; blank cells and regs that are not in the
 ' stock are ignored; ticks already there are left alone.
 Public Sub TickFromList(ByVal rs As Worksheet)
@@ -650,14 +655,14 @@ Public Sub TickFromList(ByVal rs As Worksheet)
         k = RegKey(rs.Cells(r, LIST_COL).Value)
         If k <> "" Then keys(k) = True
     Next r
-    lastReg = rs.Cells(rs.Rows.Count, 2).End(xlUp).Row
+    lastReg = rs.Cells(rs.Rows.Count, 2 + PAD).End(xlUp).Row
     For r = 2 To lastReg
-        k = RegKey(rs.Cells(r, 2).Value)
+        k = RegKey(rs.Cells(r, 2 + PAD).Value)
         If k <> "" Then
             If keys.Exists(k) Then
-                If IsEmpty(rs.Cells(r, 3).Value) Then
-                    rs.Cells(r, 3).Value = ChrW(&H2713)
-                    rs.Cells(r, 3).HorizontalAlignment = xlCenter
+                If IsEmpty(rs.Cells(r, 3 + PAD).Value) Then
+                    rs.Cells(r, 3 + PAD).Value = ChrW(&H2713)
+                    rs.Cells(r, 3 + PAD).HorizontalAlignment = xlCenter
                 End If
             End If
         End If
