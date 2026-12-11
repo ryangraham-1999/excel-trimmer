@@ -267,22 +267,27 @@ Private Function RunAll(ByVal includeCanary As Boolean) As String
     ' stage 3: SortBoards (boards and the skipped list)
     Dim sa(1 To 6) As String, ss(1 To 6) As String, sh(1 To 6) As String
     Dim sc(1 To 7) As CarReading, sn As Long, sk As String, snote As String, sdiff As String, srows As String
-    Dim spr(1 To 6) As String, svt(1 To 6) As String, vn As String
+    Dim spr(1 To 6) As String, svt(1 To 6) As String, vn As String, sex(1 To 6) As String, ssl(1 To 6) As String, tl As Double
     sa(1) = Key(FixtureExpected(0), "reg"): ss(1) = "found": sh(1) = FixtureHtml(0)
     sa(2) = "zz99 zzz": ss(2) = "not found"
     sa(3) = Key(FixtureExpected(1), "reg"): ss(3) = "found": sh(3) = FixtureHtml(1)
     sa(4) = "QQ11QQQ": ss(4) = "not looked up"
     sa(5) = "AB12CDE": ss(5) = "found": sh(5) = FixtureHtml(2)
     sa(6) = "BB22BBB": ss(6) = "found": sh(6) = "<html>no car here</html>"
-    spr(1) = SheetBoardPrice(Empty, 1234, vn): svt(1) = vn
-    spr(3) = SheetBoardPrice(1000.5, 2000, vn): svt(3) = vn
-    SortBoards sa, 6, ss, sh, spr, svt, sc, sn, sk, snote, sdiff, srows
+    spr(1) = SheetBoardPrice(Empty, 1234, vn): svt(1) = vn: ssl(1) = SheetCellPound(1234)
+    spr(3) = SheetBoardPrice(1000.5, 2000, vn): svt(3) = vn: sex(3) = SheetCellPound(1000.5): ssl(3) = SheetCellPound(2000)
+    SortBoards sa, 6, ss, sh, spr, svt, sex, ssl, sc, sn, sk, snote, sdiff, srows
     Check nRun, nFail, failLines, "sheet price: selling price used", sc(1).Price & "/" & sc(1).VatNote, ChrW(163) & "1,234/"
-    Check nRun, nFail, failLines, "sheet price: ex VAT wins, with + VAT", sc(2).Price & "/" & sc(2).VatNote, ChrW(163) & "1,000.50/+ VAT"
+    Check nRun, nFail, failLines, "sheet price: ex VAT wins, with + VAT", sc(2).Price & "/" & sc(2).VatNote, ChrW(163) & "1,001/+ VAT"
     Check nRun, nFail, failLines, "sheet price: differences listed", CStr(InStr(sdiff, Key(FixtureExpected(0), "reg") & ": sheet ") > 0), "True"
     Check nRun, nFail, failLines, "sheet price: table has a row per reg", CStr(UBound(Split(srows, vbLf)) + 1), "6"
     Check nRun, nFail, failLines, "sheet price: table row says Different", CStr(InStr(srows, "|Different") > 0 And InStr(srows, "|Same") = 0), "True"
     Check nRun, nFail, failLines, "sheet price: table row says Not checked", CStr(InStr(srows, "ZZ99ZZZ|||Not checked: not found") > 0), "True"
+    Check nRun, nFail, failLines, "sheet price: pennies round to the pound", SheetBoardPrice(Empty, 24994.99, vn) & "/" & SheetBoardPrice(Empty, 19195.01, vn), ChrW(163) & "24,995/" & ChrW(163) & "19,195"
+    Check nRun, nFail, failLines, "compare: van priced + VAT uses ex VAT", ComparableSheetPrice(ChrW(163) & "26,995", ChrW(163) & "32,394", "+ VAT", tl), ChrW(163) & "26,995"
+    Check nRun, nFail, failLines, "compare: inc VAT site price uses selling price", ComparableSheetPrice(ChrW(163) & "26,995", ChrW(163) & "32,394", "", tl), ChrW(163) & "32,394"
+    Check nRun, nFail, failLines, "compare: car uses selling price", ComparableSheetPrice("", ChrW(163) & "16,395", "", tl), ChrW(163) & "16,395"
+    Check nRun, nFail, failLines, "compare: worked out ex VAT has a pound of slack", ComparableSheetPrice("", ChrW(163) & "32,394", "+ VAT", tl) & "/" & CStr(tl), ChrW(163) & "26,995/1"
     Check nRun, nFail, failLines, "sheet price: blank cells give nothing", SheetBoardPrice(Empty, "POA", vn) & "|" & SheetBoardPrice("", "", vn), "|"
     Check nRun, nFail, failLines, "sheet price: ex VAT blank uses selling", SheetBoardPrice("", 9995, vn) & "/" & vn, ChrW(163) & "9,995/"
     Check nRun, nFail, failLines, "sort: boards made", CStr(sn), "2"

@@ -11,6 +11,7 @@ Public Const PAUSE_MS As Long = 1000
 Public Const RETRY_WAIT_MS As Long = 5000
 
 Private requestsMade As Long
+Private lastStart As Double      ' Timer value when the previous request was started
 Private useGzip As Boolean
 Private stopFlag As Boolean
 Private armed As Boolean
@@ -93,10 +94,21 @@ Public Function FetchPage(ByVal url As String, ByRef problem As String) As Strin
     problem = ""
     If stopFlag Then problem = "stopped": Exit Function
     ArmEsc
-    If requestsMade > 0 Then WaitMs PAUSE_MS
+    If requestsMade > 0 Then
+        ' Requests START at least PAUSE_MS apart (never more than one a second). The time the
+        ' last request itself took counts towards the pause.
+        If FakeActive() Then
+            WaitMs PAUSE_MS
+        ElseIf Timer < lastStart Then
+            WaitMs PAUSE_MS
+        ElseIf (Timer - lastStart) * 1000# < PAUSE_MS Then
+            WaitMs CLng(PAUSE_MS - (Timer - lastStart) * 1000#)
+        End If
+    End If
     If stopFlag Then problem = "stopped": Exit Function
     For attempt = 1 To 2
         requestsMade = requestsMade + 1
+        lastStart = Timer
         If FakeActive() Then
             body = FakeFetch(url, problem)
         Else
