@@ -10,10 +10,10 @@ Option Explicit
 ' ("REG: reason", lines joined by vbLf). notes is one line per board that needs a look
 ' ("REG: ..."), such as a name taken from the page title.
 Public Sub SortBoards(ByRef asked() As String, ByVal nAsked As Long, ByRef status() As String, _
-        ByRef pageText() As String, ByRef sheetPrice() As String, ByRef sheetVat() As String, _
+        ByRef pageText() As String, ByRef sheetPrice() As String, ByRef sheetVat() As String, ByRef sheetEx() As String, ByRef sheetSell() As String, _
         ByRef cars() As CarReading, ByRef nCars As Long, _
         ByRef skipped As String, ByRef notes As String, ByRef priceDiffs As String, ByRef checkRows As String)
-    Dim i As Long, car As CarReading, prob As String, reg As String
+    Dim i As Long, car As CarReading, prob As String, reg As String, cmpText As String, tol As Double
     nCars = 0: skipped = "": notes = "": priceDiffs = "": checkRows = ""
     For i = 1 To nAsked
         reg = NormaliseReg(asked(i))
@@ -26,13 +26,14 @@ Public Sub SortBoards(ByRef asked() As String, ByVal nAsked As Long, ByRef statu
                 skipped = AddLine(skipped, reg & ": the page shows reg " & car.Reg & ", so no board was made")
                 checkRows = AddLine(checkRows, reg & "|" & sheetPrice(i) & "||Not checked: the page shows reg " & car.Reg)
             Else
-                If Len(sheetPrice(i)) = 0 Then
+                cmpText = ComparableSheetPrice(sheetEx(i), sheetSell(i), car.VatNote, tol)
+                If Len(cmpText) = 0 Then
                     checkRows = AddLine(checkRows, reg & "||" & car.Price & "|No sheet price")
-                ElseIf PricesDiffer(sheetPrice(i), car.Price) Then
-                    priceDiffs = AddLine(priceDiffs, reg & ": sheet " & sheetPrice(i) & ", website " & car.Price)
-                    checkRows = AddLine(checkRows, reg & "|" & sheetPrice(i) & "|" & car.Price & "|Different")
+                ElseIf PricesDiffer(cmpText, car.Price, tol) Then
+                    priceDiffs = AddLine(priceDiffs, reg & ": sheet " & cmpText & ", website " & car.Price)
+                    checkRows = AddLine(checkRows, reg & "|" & cmpText & "|" & car.Price & "|Different")
                 Else
-                    checkRows = AddLine(checkRows, reg & "|" & sheetPrice(i) & "|" & car.Price & "|Same")
+                    checkRows = AddLine(checkRows, reg & "|" & cmpText & "|" & car.Price & "|Same")
                 End If
                 If Len(sheetPrice(i)) > 0 Then
                     car.Price = sheetPrice(i): car.VatNote = sheetVat(i)
@@ -67,10 +68,43 @@ Public Function SheetBoardPrice(ByVal exVat As Variant, ByVal selling As Variant
         Exit Function
     End If
     If v <= 0 Then vatNote = "": Exit Function
-    If Abs(v - Fix(v)) < 0.005 Then
-        SheetBoardPrice = ChrW(163) & Format$(Fix(v + 0.001), "#,##0")
+    SheetBoardPrice = PoundText(v)
+End Function
+
+' A sheet price as the board writes it: rounded to the nearest whole pound (24,994.99 -> 24,995).
+Public Function PoundText(ByVal v As Double) As String
+    PoundText = ChrW(163) & Format$(Int(v + 0.5), "#,##0")
+End Function
+
+' The sheet's Price ex VAT or Selling Price cell as pound text, rounded to the whole pound; "" when it holds no number above 0.
+Public Function SheetCellPound(ByVal x As Variant) As String
+    Dim v As Double
+    SheetCellPound = ""
+    If PriceNumber(x, v) Then If v > 0 Then SheetCellPound = PoundText(v)
+End Function
+
+' The sheet price to compare with the website's, on the same VAT basis. A website price marked
+' "+ VAT" is compared with Price ex VAT (or Selling Price / 1.2 when that is blank); any other
+' website price is an inc-VAT price and is compared with Selling Price (or Price ex VAT x 1.2).
+' tol is how many pounds apart still counts as the same: 0 for a straight cell, 1 when the
+' figure was worked out with 1.2. "" when the sheet has nothing to compare.
+Public Function ComparableSheetPrice(ByVal exText As String, ByVal sellText As String, ByVal siteVat As String, ByRef tol As Double) As String
+    Dim e As Double, s As Double
+    tol = 0: ComparableSheetPrice = ""
+    If Len(exText) > 0 Then PriceNumber exText, e
+    If Len(sellText) > 0 Then PriceNumber sellText, s
+    If Len(siteVat) > 0 Then
+        If e > 0 Then
+            ComparableSheetPrice = exText
+        ElseIf s > 0 Then
+            ComparableSheetPrice = PoundText(s / 1.2): tol = 1
+        End If
     Else
-        SheetBoardPrice = ChrW(163) & Format$(v, "#,##0.00")
+        If s > 0 Then
+            ComparableSheetPrice = sellText
+        ElseIf e > 0 Then
+            ComparableSheetPrice = PoundText(e * 1.2): tol = 1
+        End If
     End If
 End Function
 
@@ -100,10 +134,10 @@ Private Function PriceNumber(ByVal x As Variant, ByRef v As Double) As Boolean
 End Function
 
 ' True when the two price texts (like the pound sign then 10,795) are different amounts. An unreadable one counts as different.
-Private Function PricesDiffer(ByVal a As String, ByVal b As String) As Boolean
+Private Function PricesDiffer(ByVal a As String, ByVal b As String, ByVal tol As Double) As Boolean
     Dim x As Double, y As Double
     If Not PriceNumber(a, x) Or Not PriceNumber(b, y) Then PricesDiffer = True: Exit Function
-    PricesDiffer = (Abs(x - y) >= 0.005)
+    PricesDiffer = (Abs(x - y) > tol + 0.005)
 End Function
 
 Private Function AddLine(ByVal s As String, ByVal t As String) As String

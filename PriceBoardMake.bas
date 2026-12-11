@@ -20,7 +20,7 @@ Private Sub DoBoards(ByVal checkOnly As Boolean)
     Dim c As Object, regs() As String, n As Long, i As Long, k As Long, v As String, dupe As Boolean
     Dim st() As String, kd() As String, nm() As String, hm() As String, prob As String
     Dim cars() As CarReading, nCars As Long, skipped As String, notes As String
-    Dim sp() As String, sv() As String, diffs As String, rows As String
+    Dim sp() As String, sv() As String, se() As String, ss() As String, diffs As String, rows As String
     Dim tab As String, doc As Object, wprob As String, msg As String, t As Double
     If Selection Is Nothing Then Exit Sub
     Dim src As Object
@@ -52,8 +52,8 @@ Private Sub DoBoards(ByVal checkOnly As Boolean)
     t = Timer
     FindCarPages regs, n, CachePath(), st, kd, nm, hm, prob
     ReDim cars(1 To n + 1)
-    ReadSheetPrices regs, n, sp, sv
-    SortBoards regs, n, st, hm, sp, sv, cars, nCars, skipped, notes, diffs, rows
+    ReadSheetPrices regs, n, sp, sv, se, ss
+    SortBoards regs, n, st, hm, sp, sv, se, ss, cars, nCars, skipped, notes, diffs, rows
     If checkOnly Then
         ShowStatus ""
         msg = "Checked " & n & " reg(s) in " & Format$(Timer - t, "0") & " seconds."
@@ -91,10 +91,10 @@ End Sub
 ' For each asked reg: the sheet's board price (Price ex VAT when filled in, else Selling Price) and
 ' its VAT note, found by the headings in row 1 of the sheet the cells were selected on. "" when
 ' the sheet has no such columns, the reg is not in them, or neither cell holds a number.
-Private Sub ReadSheetPrices(ByRef regs() As String, ByVal n As Long, ByRef sp() As String, ByRef sv() As String)
+Private Sub ReadSheetPrices(ByRef regs() As String, ByVal n As Long, ByRef sp() As String, ByRef sv() As String, ByRef se() As String, ByRef ss() As String)
     Dim ws As Object, cReg As Long, cSell As Long, cEx As Long, c As Long, last As Long, r As Long, i As Long
     Dim h As String, vn As String
-    ReDim sp(1 To n + 1): ReDim sv(1 To n + 1)
+    ReDim sp(1 To n + 1): ReDim sv(1 To n + 1): ReDim se(1 To n + 1): ReDim ss(1 To n + 1)
     Set ws = ActiveSheet
     If Not Selection Is Nothing Then Set ws = Selection.Worksheet
     For c = 1 To ws.UsedRange.Columns.Count + ws.UsedRange.Column
@@ -116,6 +116,8 @@ Private Sub ReadSheetPrices(ByRef regs() As String, ByVal n As Long, ByRef sp() 
                     If cSell > 0 Then sl = ws.Cells(r, cSell).Value
                     sp(i) = SheetBoardPrice(ev, sl, vn)
                     sv(i) = vn
+                    se(i) = SheetCellPound(ev)
+                    ss(i) = SheetCellPound(sl)
                 End If
             Next i
         End If
