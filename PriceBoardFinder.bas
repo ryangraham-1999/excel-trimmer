@@ -365,10 +365,10 @@ End Sub
 ' order, de-duplicated by number): kinds() "cars"/"vans", nums() 8 digits, prices() like
 ' pound-sign + "7,995" (".00" dropped), vats() "+ VAT" or "". Returns how many.
 Public Function ParseListOffers(ByVal html As String, ByRef kinds() As String, ByRef nums() As String, _
-        ByRef prices() As String, ByRef vats() As String) As Long
-    Dim n As Long, p As Long, q As Long, e As Long, raw As String, u As Long, kind As String, num As String
+        ByRef prices() As String, ByRef vats() As String, ByRef miles() As String) As Long
+    Dim n As Long, p As Long, q As Long, e As Long, mp As Long, np As Long, raw As String, u As Long, kind As String, num As String
     Dim j As Long, dup As Boolean, vat As String, tail As String
-    ReDim kinds(1 To 64): ReDim nums(1 To 64): ReDim prices(1 To 64): ReDim vats(1 To 64)
+    ReDim kinds(1 To 64): ReDim nums(1 To 64): ReDim prices(1 To 64): ReDim vats(1 To 64): ReDim miles(1 To 64)
     p = InStr(1, html, """price"":""", vbBinaryCompare)
     Do While p > 0
         q = p + 9
@@ -390,13 +390,22 @@ Public Function ParseListOffers(ByVal html As String, ByRef kinds() As String, B
                     Next j
                     If Not dup Then
                         n = n + 1
-                        If n > UBound(nums) Then GrowStrings kinds, n + 63: GrowStrings nums, n + 63: GrowStrings prices, n + 63: GrowStrings vats, n + 63
+                        If n > UBound(nums) Then GrowStrings kinds, n + 63: GrowStrings nums, n + 63: GrowStrings prices, n + 63: GrowStrings vats, n + 63: GrowStrings miles, n + 63
                         kinds(n) = kind: nums(n) = num
                         raw = Replace(raw, "\u00a3", ChrW(163))
                         vat = ""
                         If InStr(1, raw, "+ VAT", vbBinaryCompare) > 0 Then vat = "+ VAT": raw = Trim$(Replace(raw, "+ VAT", ""))
                         If Right$(raw, 3) = ".00" Then raw = Left$(raw, Len(raw) - 3)
                         prices(n) = raw: vats(n) = vat
+                        ' the car's mileage, written after its address and before the next car's price
+                        miles(n) = ""
+                        mp = InStr(u, html, """mileageFromOdometer"":""", vbBinaryCompare)
+                        np = InStr(u, html, """price"":""", vbBinaryCompare)
+                        If mp > 0 And (np = 0 Or mp < np) Then
+                            mp = mp + 23
+                            q = InStr(mp, html, """", vbBinaryCompare)
+                            If q > mp And q - mp < 10 Then miles(n) = DigitsOnly(Mid$(html, mp, q - mp))
+                        End If
                     End If
                 End If
             End If
@@ -406,18 +415,27 @@ Public Function ParseListOffers(ByVal html As String, ByRef kinds() As String, B
     ParseListOffers = n
 End Function
 
+Public Function DigitsOnly(ByVal s As String) As String
+    Dim i As Long, ch As String, o As String
+    For i = 1 To Len(s)
+        ch = Mid$(s, i, 1)
+        If ch >= "0" And ch <= "9" Then o = o & ch
+    Next i
+    DigitsOnly = o
+End Function
+
 ' Like FindCarPages, but for the price check. Reads every list page fresh (cars, then vans), so
 ' every price is from this run. The remembered reg -> web number links are used to match regs;
 ' a car in the list that is not remembered yet has its own page opened (newest first, only until
 ' every asked reg is placed) and is then remembered. status() is "found", "not found" or "not looked up";
 ' kindOut()/numOut()/priceOut()/vatOut() are the car's address and its list price/VAT note.
-Public Function FindListPrices(ByRef asked() As String, ByVal nAsked As Long, ByVal cachePath As String, _
+Public Function FindListPrices(ByRef asked() As String, ByVal nAsked As Long, ByRef askedMiles() As String, ByVal cachePath As String, _
         ByRef status() As String, ByRef kindOut() As String, ByRef numOut() As String, _
         ByRef priceOut() As String, ByRef vatOut() As String, ByRef problem As String) As Long
     Dim ar() As String, done() As Boolean, i As Long, j As Long, k As Long, m As Long
     Dim cn() As String, cr() As String, ck() As String, nc As Long
-    Dim ln() As String, lk() As String, lp() As String, lv() As String, nl As Long
-    Dim ik() As String, inn() As String, ip() As String, iv() As String, cnt As Long
+    Dim ln() As String, lk() As String, lp() As String, lv() As String, lm() As String, nl As Long
+    Dim ik() As String, inn() As String, ip() As String, iv() As String, im() As String, cnt As Long
     Dim html As String, prob As String, reg As String, aborted As Boolean, abortWhy As String
     Dim kinds(1 To 2) As String, kk As Long, page As Long, best As Long, unresolved As Long
     Dim sinceSave As Long, scanned As Long, totalUnknown As Long, t0 As Double, dupe As Boolean, unk() As String
@@ -433,14 +451,14 @@ Public Function FindListPrices(ByRef asked() As String, ByVal nAsked As Long, By
     NetStartRun
     nc = CacheParse(LoadCacheText(cachePath), cn, cr, ck)
     ' 1. the list pages, fresh
-    ReDim ln(1 To 64): ReDim lk(1 To 64): ReDim lp(1 To 64): ReDim lv(1 To 64)
+    ReDim ln(1 To 64): ReDim lk(1 To 64): ReDim lp(1 To 64): ReDim lv(1 To 64): ReDim lm(1 To 64)
     kinds(1) = "cars": kinds(2) = "vans"
     For kk = 1 To 2
         For page = 1 To 60
             ShowStatus BarText(Int(40 * ((kk - 1) * 30 + page) / 90), "reading the " & kinds(kk) & " list, page " & page & " (Esc stops)")
             html = FetchPage(ListUrl(kinds(kk), page), prob)
             If prob <> "" Then aborted = True: abortWhy = prob: Exit For
-            cnt = ParseListOffers(html, ik, inn, ip, iv)
+            cnt = ParseListOffers(html, ik, inn, ip, iv, im)
             If cnt = 0 Then Exit For
             For j = 1 To cnt
                 dupe = False
@@ -449,8 +467,8 @@ Public Function FindListPrices(ByRef asked() As String, ByVal nAsked As Long, By
                 Next k
                 If Not dupe Then
                     nl = nl + 1
-                    If nl > UBound(ln) Then GrowStrings ln, nl + 63: GrowStrings lk, nl + 63: GrowStrings lp, nl + 63: GrowStrings lv, nl + 63
-                    ln(nl) = inn(j): lk(nl) = ik(j): lp(nl) = ip(j): lv(nl) = iv(j)
+                    If nl > UBound(ln) Then GrowStrings ln, nl + 63: GrowStrings lk, nl + 63: GrowStrings lp, nl + 63: GrowStrings lv, nl + 63: GrowStrings lm, nl + 63
+                    ln(nl) = inn(j): lk(nl) = ik(j): lp(nl) = ip(j): lv(nl) = iv(j): lm(nl) = im(j)
                 End If
             Next j
         Next page
@@ -470,6 +488,7 @@ Public Function FindListPrices(ByRef asked() As String, ByVal nAsked As Long, By
         Next j
         ' 3. match the asked regs through the remembered links
         For i = 1 To nAsked
+            If aborted Then Exit For
             If Len(ar(i)) = 0 Then
                 status(i) = "not found": done(i) = True
             Else
@@ -479,12 +498,29 @@ Public Function FindListPrices(ByRef asked() As String, ByVal nAsked As Long, By
                         If best = 0 Then best = j Else If cn(j) > cn(best) Then best = j
                     End If
                 Next j
-                If best > 0 Then SetListHit i, cn(best), ln, lk, lp, lv, nl, status, kindOut, numOut, priceOut, vatOut: done(i) = True
+                If best > 0 Then
+                    ' Guard: a remembered link is only trusted when the car's mileage on the list matches
+                    ' the sheet's. If it does not (or either is missing), the car's own page is opened and
+                    ' its reg checked. A wrong link is forgotten and the car is looked for again below.
+                    If Len(askedMiles(i)) > 0 And ListMiles(cn(best), ln, lm, nl) = askedMiles(i) Then
+                        SetListHit i, cn(best), ln, lk, lp, lv, nl, status, kindOut, numOut, priceOut, vatOut: done(i) = True
+                    Else
+                        ShowStatus BarText(45, "checking " & ar(i) & " (Esc stops)")
+                        html = FetchPage(CarUrl(ListKind(cn(best), ln, lk, nl), cn(best)), prob)
+                        If prob = "" And RegFromCarPage(html) = ar(i) Then
+                            SetListHit i, cn(best), ln, lk, lp, lv, nl, status, kindOut, numOut, priceOut, vatOut: done(i) = True
+                        ElseIf prob = "" Or prob = "gone" Then
+                            cn(best) = "": cr(best) = "": ck(best) = ""
+                        Else
+                            aborted = True: abortWhy = prob
+                        End If
+                    End If
+                End If
             End If
             If Not done(i) Then unresolved = unresolved + 1
         Next i
         ' 4. listed cars not remembered yet: open their pages, newest first, until every reg is placed
-        If unresolved > 0 Then
+        If unresolved > 0 And Not aborted Then
             ReDim unk(1 To nl + 1)
             For k = 1 To nl
                 unk(k) = ln(k) & "|" & lk(k)
@@ -566,3 +602,17 @@ Private Sub SetListHit(ByVal i As Long, ByVal num As String, ByRef ln() As Strin
         End If
     Next k
 End Sub
+
+Private Function ListMiles(ByVal num As String, ByRef ln() As String, ByRef lm() As String, ByVal nl As Long) As String
+    Dim k As Long
+    For k = 1 To nl
+        If ln(k) = num Then ListMiles = lm(k): Exit Function
+    Next k
+End Function
+
+Private Function ListKind(ByVal num As String, ByRef ln() As String, ByRef lk() As String, ByVal nl As Long) As String
+    Dim k As Long
+    For k = 1 To nl
+        If ln(k) = num Then ListKind = lk(k): Exit Function
+    Next k
+End Function

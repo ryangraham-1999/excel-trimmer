@@ -57,7 +57,7 @@ End Sub
 ' problem is "" for a page, "gone" for a missing page, or a network message.
 Public Function FakeFetch(ByVal url As String, ByRef problem As String) As String
     Dim lines() As String, f() As String, i As Long, kind As String, p As Long, q As Long
-    Dim page As Long, k As Long, s As String, num As String
+    Dim page As Long, k As Long, s As String, num As String, mi As String
     reqLog = reqLog & IIf(Len(reqLog) > 0, vbLf, "") & url
     problem = ""
     If Len(failPart) > 0 Then
@@ -75,8 +75,9 @@ Public Function FakeFetch(ByVal url As String, ByRef problem As String) As Strin
             If UBound(f) >= 3 Then
                 If f(0) = kind Then
                     k = k + 1
+                    mi = "": If UBound(f) >= 4 Then mi = f(4)
                     If k > (page - 1) * 4 And k <= page * 4 Then
-                        s = s & "{""price"":""\u00a3" & f(3) & ".00"",""url"":""https:\/\/www.example.test\/used-" & kind & "\/" & f(1) & "-fake-car""}" & vbLf
+                        s = s & "{""price"":""\u00a3" & f(3) & ".00"",""url"":""https:\/\/www.example.test\/used-" & kind & "\/" & f(1) & "-fake-car"",""mileageFromOdometer"":""" & mi & """}" & vbLf
                     End If
                 End If
             End If

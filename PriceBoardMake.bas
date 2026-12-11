@@ -18,7 +18,7 @@ End Sub
 
 Private Sub DoBoards(ByVal checkOnly As Boolean)
     Dim c As Object, regs() As String, n As Long, i As Long, k As Long, v As String, dupe As Boolean
-    Dim st() As String, kd() As String, nm() As String, hm() As String, hp() As String, hv() As String, prob As String
+    Dim st() As String, kd() As String, nm() As String, hm() As String, hp() As String, hv() As String, sm() As String, prob As String
     Dim cars() As CarReading, nCars As Long, skipped As String, notes As String
     Dim sp() As String, sv() As String, sr() As String, diffs As String, resultRows As String
     Dim tabName As String, doc As Object, wprob As String, msg As String, t As Double
@@ -51,9 +51,9 @@ Private Sub DoBoards(ByVal checkOnly As Boolean)
     ShowStatus "Price boards: starting, " & n & " reg(s)..."
     t = Timer
     ReDim cars(1 To n + 1)
-    ReadSheetPrices regs, n, sp, sv, sr
+    ReadSheetPrices regs, n, sp, sv, sr, sm
     If checkOnly Then
-        FindListPrices regs, n, CachePath(), st, kd, nm, hp, hv, prob
+        FindListPrices regs, n, sm, CachePath(), st, kd, nm, hp, hv, prob
         ComparePrices regs, n, st, kd, nm, hp, sp, sr, nCars, skipped, diffs, resultRows
         ShowStatus ""
         msg = "Checked " & n & " reg(s) in " & Format$(Timer - t, "0") & " seconds."
@@ -94,10 +94,10 @@ End Sub
 ' For each asked reg: the sheet's board price (Price ex VAT when filled in, else Selling Price) and
 ' its VAT note, found by the headings in row 1 of the sheet the cells were selected on. "" when
 ' the sheet has no such columns, the reg is not in them, or neither cell holds a number.
-Private Sub ReadSheetPrices(ByRef regs() As String, ByVal n As Long, ByRef sp() As String, ByRef sv() As String, ByRef sr() As String)
-    Dim ws As Object, cReg As Long, cSell As Long, cEx As Long, c As Long, last As Long, r As Long, i As Long
+Private Sub ReadSheetPrices(ByRef regs() As String, ByVal n As Long, ByRef sp() As String, ByRef sv() As String, ByRef sr() As String, ByRef sm() As String)
+    Dim ws As Object, cReg As Long, cSell As Long, cEx As Long, cMiles As Long, c As Long, last As Long, r As Long, i As Long
     Dim h As String, vn As String
-    ReDim sp(1 To n + 1): ReDim sv(1 To n + 1): ReDim sr(1 To n + 1)
+    ReDim sp(1 To n + 1): ReDim sv(1 To n + 1): ReDim sr(1 To n + 1): ReDim sm(1 To n + 1)
     Set ws = ActiveSheet
     If Not Selection Is Nothing Then Set ws = Selection.Worksheet
     For c = 1 To ws.UsedRange.Columns.Count + ws.UsedRange.Column
@@ -105,6 +105,7 @@ Private Sub ReadSheetPrices(ByRef regs() As String, ByVal n As Long, ByRef sp() 
         If h = "Reg Number" Then cReg = c
         If h = "Selling Price" Then cSell = c
         If h = "Price ex VAT" Then cEx = c
+        If h = "Mileage" Then cMiles = c
     Next c
     If cReg = 0 Or (cSell = 0 And cEx = 0) Then Exit Sub
     last = ws.Cells(ws.Rows.Count, cReg).End(-4162).Row
@@ -120,6 +121,7 @@ Private Sub ReadSheetPrices(ByRef regs() As String, ByVal n As Long, ByRef sp() 
                     sp(i) = SheetBoardPrice(ev, sl, vn)
                     sv(i) = vn
                     sr(i) = SheetRawPrice(ev, sl)
+                    If cMiles > 0 Then sm(i) = DigitsOnly(CStr(ws.Cells(r, cMiles).Value))
                 End If
             Next i
         End If
