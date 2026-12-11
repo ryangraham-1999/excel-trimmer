@@ -76,7 +76,7 @@ Public Function FakeFetch(ByVal url As String, ByRef problem As String) As Strin
                 If f(0) = kind Then
                     k = k + 1
                     If k > (page - 1) * 4 And k <= page * 4 Then
-                        s = s & "{""url"":""https:\/\/www.example.test\/used-" & kind & "\/" & f(1) & "-fake-car""}" & vbLf
+                        s = s & "{""price"":""\u00a3" & f(3) & ".00"",""url"":""https:\/\/www.example.test\/used-" & kind & "\/" & f(1) & "-fake-car""}" & vbLf
                     End If
                 End If
             End If

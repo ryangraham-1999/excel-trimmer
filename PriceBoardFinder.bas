@@ -355,3 +355,214 @@ Private Sub SortDescending(ByRef a() As String, ByVal n As Long)
         a(j + 1) = t
     Next i
 End Sub
+
+' ---------------------------------------------------------------------------
+' The price check (Ctrl+Shift+P): prices are read from the LIST pages, read fresh on every run.
+' Each list page holds, for its cars, "price":"<pound>7,995.00 [+ VAT]","url":".../used-cars/<8 digits>-...".
+' ---------------------------------------------------------------------------
+
+' Finds every car's price and address in the text of a list page. Entries (1-based, in page
+' order, de-duplicated by number): kinds() "cars"/"vans", nums() 8 digits, prices() like
+' pound-sign + "7,995" (".00" dropped), vats() "+ VAT" or "". Returns how many.
+Public Function ParseListOffers(ByVal html As String, ByRef kinds() As String, ByRef nums() As String, _
+        ByRef prices() As String, ByRef vats() As String) As Long
+    Dim n As Long, p As Long, q As Long, e As Long, raw As String, u As Long, kind As String, num As String
+    Dim j As Long, dup As Boolean, vat As String, tail As String
+    ReDim kinds(1 To 64): ReDim nums(1 To 64): ReDim prices(1 To 64): ReDim vats(1 To 64)
+    p = InStr(1, html, """price"":""", vbBinaryCompare)
+    Do While p > 0
+        q = p + 9
+        e = InStr(q, html, """", vbBinaryCompare)
+        If e = 0 Then Exit Do
+        raw = Mid$(html, q, e - q)
+        If Mid$(html, e, 9) = """,""url"":""" Then
+            u = e + 9
+            q = InStr(u, html, "used-", vbBinaryCompare)
+            If q > 0 And q < u + 120 Then
+                kind = Mid$(html, q + 5, 4)
+                tail = Mid$(html, q + 9, 11)
+                If Left$(tail, 2) = "\/" Then tail = Mid$(tail, 3) Else tail = Mid$(tail, 2)
+                num = Left$(tail, 8)
+                If (kind = "cars" Or kind = "vans") And Len(num) = 8 And IsDigits(num) And Mid$(tail, 9, 1) = "-" Then
+                    dup = False
+                    For j = 1 To n
+                        If nums(j) = num Then dup = True: Exit For
+                    Next j
+                    If Not dup Then
+                        n = n + 1
+                        If n > UBound(nums) Then GrowStrings kinds, n + 63: GrowStrings nums, n + 63: GrowStrings prices, n + 63: GrowStrings vats, n + 63
+                        kinds(n) = kind: nums(n) = num
+                        raw = Replace(raw, "\u00a3", ChrW(163))
+                        vat = ""
+                        If InStr(1, raw, "+ VAT", vbBinaryCompare) > 0 Then vat = "+ VAT": raw = Trim$(Replace(raw, "+ VAT", ""))
+                        If Right$(raw, 3) = ".00" Then raw = Left$(raw, Len(raw) - 3)
+                        prices(n) = raw: vats(n) = vat
+                    End If
+                End If
+            End If
+        End If
+        p = InStr(e, html, """price"":""", vbBinaryCompare)
+    Loop
+    ParseListOffers = n
+End Function
+
+' Like FindCarPages, but for the price check. Reads every list page fresh (cars, then vans), so
+' every price is from this run. The remembered reg -> web number links are used to match regs;
+' a car in the list that is not remembered yet has its own page opened (newest first, only until
+' every asked reg is placed) and is then remembered. status() is "found", "not found" or "not looked up";
+' kindOut()/numOut()/priceOut()/vatOut() are the car's address and its list price/VAT note.
+Public Function FindListPrices(ByRef asked() As String, ByVal nAsked As Long, ByVal cachePath As String, _
+        ByRef status() As String, ByRef kindOut() As String, ByRef numOut() As String, _
+        ByRef priceOut() As String, ByRef vatOut() As String, ByRef problem As String) As Long
+    Dim ar() As String, done() As Boolean, i As Long, j As Long, k As Long, m As Long
+    Dim cn() As String, cr() As String, ck() As String, nc As Long
+    Dim ln() As String, lk() As String, lp() As String, lv() As String, nl As Long
+    Dim ik() As String, inn() As String, ip() As String, iv() As String, cnt As Long
+    Dim html As String, prob As String, reg As String, aborted As Boolean, abortWhy As String
+    Dim kinds(1 To 2) As String, kk As Long, page As Long, best As Long, unresolved As Long
+    Dim sinceSave As Long, scanned As Long, totalUnknown As Long, t0 As Double, dupe As Boolean, unk() As String
+    problem = ""
+    ReDim ar(1 To nAsked + 1): ReDim done(1 To nAsked + 1)
+    ReDim status(1 To nAsked + 1): ReDim kindOut(1 To nAsked + 1): ReDim numOut(1 To nAsked + 1)
+    ReDim priceOut(1 To nAsked + 1): ReDim vatOut(1 To nAsked + 1)
+    For i = 1 To nAsked
+        ar(i) = NormaliseReg(asked(i))
+        status(i) = "not looked up"
+    Next i
+    If nAsked = 0 Then Exit Function
+    NetStartRun
+    nc = CacheParse(LoadCacheText(cachePath), cn, cr, ck)
+    ' 1. the list pages, fresh
+    ReDim ln(1 To 64): ReDim lk(1 To 64): ReDim lp(1 To 64): ReDim lv(1 To 64)
+    kinds(1) = "cars": kinds(2) = "vans"
+    For kk = 1 To 2
+        For page = 1 To 60
+            ShowStatus BarText(Int(40 * ((kk - 1) * 30 + page) / 90), "reading the " & kinds(kk) & " list, page " & page & " (Esc stops)")
+            html = FetchPage(ListUrl(kinds(kk), page), prob)
+            If prob <> "" Then aborted = True: abortWhy = prob: Exit For
+            cnt = ParseListOffers(html, ik, inn, ip, iv)
+            If cnt = 0 Then Exit For
+            For j = 1 To cnt
+                dupe = False
+                For k = 1 To nl
+                    If ln(k) = inn(j) Then dupe = True: Exit For
+                Next k
+                If Not dupe Then
+                    nl = nl + 1
+                    If nl > UBound(ln) Then GrowStrings ln, nl + 63: GrowStrings lk, nl + 63: GrowStrings lp, nl + 63: GrowStrings lv, nl + 63
+                    ln(nl) = inn(j): lk(nl) = ik(j): lp(nl) = ip(j): lv(nl) = iv(j)
+                End If
+            Next j
+        Next page
+        If aborted Then Exit For
+    Next kk
+    If Not aborted And nl = 0 Then aborted = True: abortWhy = "the site returned no cars: check the website"
+    If Not aborted Then
+        ' 2. forget remembered cars that are no longer listed
+        For j = 1 To nc
+            If Len(cn(j)) > 0 Then
+                dupe = False
+                For k = 1 To nl
+                    If ln(k) = cn(j) Then dupe = True: Exit For
+                Next k
+                If Not dupe Then cn(j) = "": cr(j) = "": ck(j) = ""
+            End If
+        Next j
+        ' 3. match the asked regs through the remembered links
+        For i = 1 To nAsked
+            If Len(ar(i)) = 0 Then
+                status(i) = "not found": done(i) = True
+            Else
+                best = 0
+                For j = 1 To nc
+                    If cr(j) = ar(i) And Len(cn(j)) > 0 Then
+                        If best = 0 Then best = j Else If cn(j) > cn(best) Then best = j
+                    End If
+                Next j
+                If best > 0 Then SetListHit i, cn(best), ln, lk, lp, lv, nl, status, kindOut, numOut, priceOut, vatOut: done(i) = True
+            End If
+            If Not done(i) Then unresolved = unresolved + 1
+        Next i
+        ' 4. listed cars not remembered yet: open their pages, newest first, until every reg is placed
+        If unresolved > 0 Then
+            ReDim unk(1 To nl + 1)
+            For k = 1 To nl
+                unk(k) = ln(k) & "|" & lk(k)
+            Next k
+            SortDescending unk, nl
+            For k = 1 To nl
+                dupe = False
+                For j = 1 To nc
+                    If cn(j) = Left$(unk(k), 8) Then dupe = True: Exit For
+                Next j
+                If Not dupe Then totalUnknown = totalUnknown + 1
+            Next k
+            t0 = Timer
+            For k = 1 To nl
+                If unresolved = 0 Then Exit For
+                dupe = False
+                For j = 1 To nc
+                    If cn(j) = Left$(unk(k), 8) Then dupe = True: Exit For
+                Next j
+                If Not dupe Then
+                    ShowStatus ProgressText(scanned + 1, totalUnknown, t0)
+                    html = FetchPage(CarUrl(Mid$(unk(k), 10), Left$(unk(k), 8)), prob)
+                    If prob = "gone" Then
+                        ' sold since the list was read: skip
+                    ElseIf prob <> "" Then
+                        aborted = True: abortWhy = prob: Exit For
+                    Else
+                        scanned = scanned + 1
+                        reg = RegFromCarPage(html)
+                        If Len(reg) > 0 Then
+                            nc = nc + 1
+                            If nc > UBound(cn) Then GrowStrings cn, nc + 63: GrowStrings cr, nc + 63: GrowStrings ck, nc + 63
+                            cn(nc) = Left$(unk(k), 8): cr(nc) = reg: ck(nc) = Mid$(unk(k), 10)
+                            For i = 1 To nAsked
+                                If Not done(i) And ar(i) = reg Then
+                                    SetListHit i, cn(nc), ln, lk, lp, lv, nl, status, kindOut, numOut, priceOut, vatOut
+                                    done(i) = True: unresolved = unresolved - 1
+                                End If
+                            Next i
+                        End If
+                        sinceSave = sinceSave + 1
+                        If sinceSave >= 20 Then SaveCacheText cachePath, CompactCache(cn, cr, ck, nc): sinceSave = 0
+                    End If
+                End If
+            Next k
+        End If
+    End If
+    ' 5. what is left
+    For i = 1 To nAsked
+        If Not done(i) Then
+            If aborted Then status(i) = "not looked up" Else status(i) = "not found"
+        End If
+    Next i
+    For i = 1 To nAsked
+        For j = 1 To i - 1
+            If ar(j) = ar(i) And Len(ar(i)) > 0 Then
+                status(i) = status(j): kindOut(i) = kindOut(j): numOut(i) = numOut(j): priceOut(i) = priceOut(j): vatOut(i) = vatOut(j)
+                Exit For
+            End If
+        Next j
+        If status(i) = "found" Then FindListPrices = FindListPrices + 1
+    Next i
+    If nc > 0 Or Len(LoadCacheText(cachePath)) > 0 Then SaveCacheText cachePath, CompactCache(cn, cr, ck, nc)
+    If aborted Then
+        If StopRequested() Then abortWhy = "stopped with Esc"
+        problem = "Lookup stopped: " & abortWhy & "."
+    End If
+    ShowStatus ""
+End Function
+
+Private Sub SetListHit(ByVal i As Long, ByVal num As String, ByRef ln() As String, ByRef lk() As String, _
+        ByRef lp() As String, ByRef lv() As String, ByVal nl As Long, ByRef status() As String, _
+        ByRef kindOut() As String, ByRef numOut() As String, ByRef priceOut() As String, ByRef vatOut() As String)
+    Dim k As Long
+    For k = 1 To nl
+        If ln(k) = num Then
+            status(i) = "found": kindOut(i) = lk(k): numOut(i) = ln(k): priceOut(i) = lp(k): vatOut(i) = lv(k)
+            Exit For
+        End If
+    Next k
+End Sub

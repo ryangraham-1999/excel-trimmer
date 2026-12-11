@@ -18,7 +18,7 @@ End Sub
 
 Private Sub DoBoards(ByVal checkOnly As Boolean)
     Dim c As Object, regs() As String, n As Long, i As Long, k As Long, v As String, dupe As Boolean
-    Dim st() As String, kd() As String, nm() As String, hm() As String, prob As String
+    Dim st() As String, kd() As String, nm() As String, hm() As String, hp() As String, hv() As String, prob As String
     Dim cars() As CarReading, nCars As Long, skipped As String, notes As String
     Dim sp() As String, sv() As String, sr() As String, diffs As String, resultRows As String
     Dim tabName As String, doc As Object, wprob As String, msg As String, t As Double
@@ -50,11 +50,11 @@ Private Sub DoBoards(ByVal checkOnly As Boolean)
     End If
     ShowStatus "Price boards: starting, " & n & " reg(s)..."
     t = Timer
-    FindCarPages regs, n, CachePath(), st, kd, nm, hm, prob
     ReDim cars(1 To n + 1)
     ReadSheetPrices regs, n, sp, sv, sr
-    SortBoards regs, n, st, hm, kd, nm, sp, sv, sr, cars, nCars, skipped, notes, diffs, resultRows
     If checkOnly Then
+        FindListPrices regs, n, CachePath(), st, kd, nm, hp, hv, prob
+        ComparePrices regs, n, st, kd, nm, hp, sp, sr, nCars, skipped, diffs, resultRows
         ShowStatus ""
         msg = "Checked " & n & " reg(s) in " & Format$(Timer - t, "0") & " seconds."
         If Len(resultRows) > 0 Then tabName = WritePriceCheckTab(resultRows)
@@ -70,6 +70,8 @@ Private Sub DoBoards(ByVal checkOnly As Boolean)
         MsgBox msg, IIf(Len(diffs) = 0 And Len(skipped) = 0, vbInformation, vbExclamation), "Check website prices"
         Exit Sub
     End If
+    FindCarPages regs, n, CachePath(), st, kd, nm, hm, prob
+    SortBoards regs, n, st, hm, kd, nm, sp, sv, sr, cars, nCars, skipped, notes, diffs, resultRows
     If nCars > 0 Then
         ShowStatus "Price boards: making the Word file..."
         Set doc = MakeBoardDocument(cars, nCars, wprob)
