@@ -20,8 +20,8 @@ Private Sub DoBoards(ByVal checkOnly As Boolean)
     Dim c As Object, regs() As String, n As Long, i As Long, k As Long, v As String, dupe As Boolean
     Dim st() As String, kd() As String, nm() As String, hm() As String, prob As String
     Dim cars() As CarReading, nCars As Long, skipped As String, notes As String
-    Dim sp() As String, sv() As String, diffs As String
-    Dim doc As Object, wprob As String, msg As String, t As Double
+    Dim sp() As String, sv() As String, diffs As String, rows As String
+    Dim tab As String, doc As Object, wprob As String, msg As String, t As Double
     If Selection Is Nothing Then Exit Sub
     Dim src As Object
     Set src = Selection
@@ -53,16 +53,18 @@ Private Sub DoBoards(ByVal checkOnly As Boolean)
     FindCarPages regs, n, CachePath(), st, kd, nm, hm, prob
     ReDim cars(1 To n + 1)
     ReadSheetPrices regs, n, sp, sv
-    SortBoards regs, n, st, hm, sp, sv, cars, nCars, skipped, notes, diffs
+    SortBoards regs, n, st, hm, sp, sv, cars, nCars, skipped, notes, diffs, rows
     If checkOnly Then
         ShowStatus ""
         msg = "Checked " & n & " reg(s) in " & Format$(Timer - t, "0") & " seconds."
+        tab = WritePriceCheckTab(rows)
+        If Len(tab) > 0 Then msg = msg & vbLf & vbLf & "The results are in the new tab """ & tab & """."
         If Len(diffs) > 0 Then
-            msg = msg & vbLf & vbLf & "Website price is different from the sheet (fix the website):" & vbLf & diffs
+            msg = msg & vbLf & UBound(Split(diffs, vbLf)) + 1 & " website price(s) differ from the sheet."
         ElseIf nCars > 0 Then
-            msg = msg & vbLf & vbLf & "No differences: the website prices match the sheet."
+            msg = msg & vbLf & "No differences: the website prices match the sheet."
         End If
-        If Len(skipped) > 0 Then msg = msg & vbLf & vbLf & "Not checked:" & vbLf & skipped
+        If Len(skipped) > 0 Then msg = msg & vbLf & (UBound(Split(skipped, vbLf)) + 1) & " reg(s) could not be checked (see the tab)."
         If Len(prob) > 0 Then msg = msg & vbLf & vbLf & prob
         MsgBox msg, IIf(Len(diffs) = 0 And Len(skipped) = 0, vbInformation, vbExclamation), "Check website prices"
         Exit Sub
@@ -131,4 +133,46 @@ Private Function AllRegCells() As Object
             Exit Function
         End If
     Next c
+End Function
+
+' Writes the check results into a new tab "Price check" (or "Price check (2)" ...) after the active
+' sheet, as a table: Reg, Sheet price, Website price, Result. rows = lines "reg|sheet|site|result".
+' Returns the tab's name, or "" if it could not be made.
+Private Function WritePriceCheckTab(ByVal rows As String) As String
+    Dim wb As Object, ws As Object, nm As String, k As Long, r As Long, parts() As String, lines() As String, ex As Boolean
+    On Error GoTo Failed
+    Set wb = ActiveSheet.Parent
+    nm = "Price check": k = 1
+    Do
+        ex = False
+        For Each ws In wb.Worksheets
+            If LCase$(ws.Name) = LCase$(nm) Then ex = True
+        Next ws
+        If Not ex Then Exit Do
+        k = k + 1: nm = "Price check (" & k & ")"
+    Loop
+    Set ws = wb.Worksheets.Add(After:=ActiveSheet)
+    ws.Name = nm
+    ws.Cells(1, 1).Value = "Reg": ws.Cells(1, 2).Value = "Sheet price"
+    ws.Cells(1, 3).Value = "Website price": ws.Cells(1, 4).Value = "Result"
+    ws.Range("A1:D1").Font.Bold = True
+    If Len(rows) > 0 Then
+        lines = Split(rows, vbLf)
+        For r = 0 To UBound(lines)
+            parts = Split(lines(r), "|")
+            ws.Cells(r + 2, 1).Value = parts(0)
+            ws.Cells(r + 2, 2).NumberFormat = "@": ws.Cells(r + 2, 2).Value = parts(1)
+            ws.Cells(r + 2, 3).NumberFormat = "@": ws.Cells(r + 2, 3).Value = parts(2)
+            ws.Cells(r + 2, 4).Value = parts(3)
+            If parts(3) <> "Same" Then ws.Range(ws.Cells(r + 2, 1), ws.Cells(r + 2, 4)).Font.Bold = True
+        Next r
+    End If
+    On Error Resume Next
+    ws.ListObjects.Add 1, ws.Range(ws.Cells(1, 1), ws.Cells(UBound(Split(rows, vbLf)) + 2, 4)), , 1
+    ws.Range("A:D").EntireColumn.AutoFit
+    On Error GoTo Failed
+    WritePriceCheckTab = nm
+    Exit Function
+Failed:
+    WritePriceCheckTab = ""
 End Function

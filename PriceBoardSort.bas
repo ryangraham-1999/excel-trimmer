@@ -12,22 +12,29 @@ Option Explicit
 Public Sub SortBoards(ByRef asked() As String, ByVal nAsked As Long, ByRef status() As String, _
         ByRef pageText() As String, ByRef sheetPrice() As String, ByRef sheetVat() As String, _
         ByRef cars() As CarReading, ByRef nCars As Long, _
-        ByRef skipped As String, ByRef notes As String, ByRef priceDiffs As String)
+        ByRef skipped As String, ByRef notes As String, ByRef priceDiffs As String, ByRef checkRows As String)
     Dim i As Long, car As CarReading, prob As String, reg As String
-    nCars = 0: skipped = "": notes = "": priceDiffs = ""
+    nCars = 0: skipped = "": notes = "": priceDiffs = "": checkRows = ""
     For i = 1 To nAsked
         reg = NormaliseReg(asked(i))
         If status(i) = "found" Then
             prob = ReadCarPage(pageText(i), car)
             If Len(prob) > 0 Then
                 skipped = AddLine(skipped, reg & ": " & prob)
+                checkRows = AddLine(checkRows, reg & "|" & sheetPrice(i) & "||Not checked: " & prob)
             ElseIf car.Reg <> reg Then
                 skipped = AddLine(skipped, reg & ": the page shows reg " & car.Reg & ", so no board was made")
+                checkRows = AddLine(checkRows, reg & "|" & sheetPrice(i) & "||Not checked: the page shows reg " & car.Reg)
             Else
+                If Len(sheetPrice(i)) = 0 Then
+                    checkRows = AddLine(checkRows, reg & "||" & car.Price & "|No sheet price")
+                ElseIf PricesDiffer(sheetPrice(i), car.Price) Then
+                    priceDiffs = AddLine(priceDiffs, reg & ": sheet " & sheetPrice(i) & ", website " & car.Price)
+                    checkRows = AddLine(checkRows, reg & "|" & sheetPrice(i) & "|" & car.Price & "|Different")
+                Else
+                    checkRows = AddLine(checkRows, reg & "|" & sheetPrice(i) & "|" & car.Price & "|Same")
+                End If
                 If Len(sheetPrice(i)) > 0 Then
-                    If PricesDiffer(sheetPrice(i), car.Price) Then
-                        priceDiffs = AddLine(priceDiffs, reg & ": sheet " & sheetPrice(i) & ", website " & car.Price)
-                    End If
                     car.Price = sheetPrice(i): car.VatNote = sheetVat(i)
                 End If
                 nCars = nCars + 1
@@ -38,8 +45,10 @@ Public Sub SortBoards(ByRef asked() As String, ByVal nAsked As Long, ByRef statu
             End If
         ElseIf status(i) = "not found" Then
             skipped = AddLine(skipped, reg & ": not found (the website does not list this reg)")
+            checkRows = AddLine(checkRows, reg & "|" & sheetPrice(i) & "||Not checked: not found on the website")
         Else
             skipped = AddLine(skipped, reg & ": not looked up (stopped, or the website could not be reached)")
+            checkRows = AddLine(checkRows, reg & "|" & sheetPrice(i) & "||Not checked: not looked up")
         End If
     Next i
 End Sub
