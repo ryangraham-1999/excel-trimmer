@@ -10,6 +10,7 @@ Public Sub RunMakeBoards()
     Dim c As Object, regs() As String, n As Long, i As Long, k As Long, v As String, dupe As Boolean
     Dim st() As String, kd() As String, nm() As String, hm() As String, prob As String
     Dim cars() As CarReading, nCars As Long, skipped As String, notes As String
+    Dim sp() As String, sv() As String, diffs As String
     Dim doc As Object, wprob As String, msg As String, t As Double
     If Selection Is Nothing Then Exit Sub
     ReDim regs(1 To Selection.Cells.Count + 1)
@@ -34,7 +35,8 @@ Public Sub RunMakeBoards()
     t = Timer
     FindCarPages regs, n, CachePath(), st, kd, nm, hm, prob
     ReDim cars(1 To n + 1)
-    SortBoards regs, n, st, hm, cars, nCars, skipped, notes
+    ReadSheetPrices regs, n, sp, sv
+    SortBoards regs, n, st, hm, sp, sv, cars, nCars, skipped, notes, diffs
     If nCars > 0 Then
         ShowStatus "Price boards: making the Word file..."
         Set doc = MakeBoardDocument(cars, nCars, wprob)
@@ -50,6 +52,40 @@ Public Sub RunMakeBoards()
     If Len(skipped) > 0 Then msg = msg & vbLf & vbLf & "Skipped:" & vbLf & skipped
     If Len(notes) > 0 Then msg = msg & vbLf & vbLf & "Check these boards:" & vbLf & notes
     If Len(wprob) > 0 And Not doc Is Nothing Then msg = msg & vbLf & vbLf & "Layout: " & wprob
+    If Len(diffs) > 0 Then msg = msg & vbLf & vbLf & "Website price is different from the sheet (the board uses the sheet price; fix the website):" & vbLf & diffs
     If Len(prob) > 0 Then msg = msg & vbLf & vbLf & prob
     MsgBox msg, IIf(nCars > 0 And Len(skipped) = 0, vbInformation, vbExclamation), "Make price boards"
+End Sub
+
+' For each asked reg: the sheet's board price (Price ex VAT when filled in, else Selling Price) and
+' its VAT note, found by the headings in row 1 of the sheet the cells were selected on. "" when
+' the sheet has no such columns, the reg is not in them, or neither cell holds a number.
+Private Sub ReadSheetPrices(ByRef regs() As String, ByVal n As Long, ByRef sp() As String, ByRef sv() As String)
+    Dim ws As Object, cReg As Long, cSell As Long, cEx As Long, c As Long, last As Long, r As Long, i As Long
+    Dim h As String, vn As String
+    ReDim sp(1 To n + 1): ReDim sv(1 To n + 1)
+    Set ws = Selection.Worksheet
+    For c = 1 To ws.UsedRange.Columns.Count + ws.UsedRange.Column
+        h = Trim$(CStr(ws.Cells(1, c).Value))
+        If h = "Reg Number" Then cReg = c
+        If h = "Selling Price" Then cSell = c
+        If h = "Price ex VAT" Then cEx = c
+    Next c
+    If cReg = 0 Or (cSell = 0 And cEx = 0) Then Exit Sub
+    last = ws.Cells(ws.Rows.Count, cReg).End(-4162).Row
+    For r = 2 To last
+        h = NormaliseReg(CStr(ws.Cells(r, cReg).Value))
+        If Len(h) > 0 Then
+            For i = 1 To n
+                If sp(i) = "" And NormaliseReg(regs(i)) = h Then
+                    Dim ev As Variant, sl As Variant
+                    ev = Empty: sl = Empty
+                    If cEx > 0 Then ev = ws.Cells(r, cEx).Value
+                    If cSell > 0 Then sl = ws.Cells(r, cSell).Value
+                    sp(i) = SheetBoardPrice(ev, sl, vn)
+                    sv(i) = vn
+                End If
+            Next i
+        End If
+    Next r
 End Sub

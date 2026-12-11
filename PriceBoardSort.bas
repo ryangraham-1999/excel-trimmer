@@ -10,10 +10,11 @@ Option Explicit
 ' ("REG: reason", lines joined by vbLf). notes is one line per board that needs a look
 ' ("REG: ..."), such as a name taken from the page title.
 Public Sub SortBoards(ByRef asked() As String, ByVal nAsked As Long, ByRef status() As String, _
-        ByRef pageText() As String, ByRef cars() As CarReading, ByRef nCars As Long, _
-        ByRef skipped As String, ByRef notes As String)
+        ByRef pageText() As String, ByRef sheetPrice() As String, ByRef sheetVat() As String, _
+        ByRef cars() As CarReading, ByRef nCars As Long, _
+        ByRef skipped As String, ByRef notes As String, ByRef priceDiffs As String)
     Dim i As Long, car As CarReading, prob As String, reg As String
-    nCars = 0: skipped = "": notes = ""
+    nCars = 0: skipped = "": notes = "": priceDiffs = ""
     For i = 1 To nAsked
         reg = NormaliseReg(asked(i))
         If status(i) = "found" Then
@@ -23,6 +24,12 @@ Public Sub SortBoards(ByRef asked() As String, ByVal nAsked As Long, ByRef statu
             ElseIf car.Reg <> reg Then
                 skipped = AddLine(skipped, reg & ": the page shows reg " & car.Reg & ", so no board was made")
             Else
+                If Len(sheetPrice(i)) > 0 Then
+                    If PricesDiffer(sheetPrice(i), car.Price) Then
+                        priceDiffs = AddLine(priceDiffs, reg & ": sheet " & sheetPrice(i) & ", website " & car.Price)
+                    End If
+                    car.Price = sheetPrice(i): car.VatNote = sheetVat(i)
+                End If
                 nCars = nCars + 1
                 cars(nCars).Price = car.Price: cars(nCars).VatNote = car.VatNote
                 cars(nCars).Name = car.Name: cars(nCars).Year = car.Year: cars(nCars).Notice = car.Notice
@@ -36,6 +43,59 @@ Public Sub SortBoards(ByRef asked() As String, ByVal nAsked As Long, ByRef statu
         End If
     Next i
 End Sub
+
+' The board price taken from the sheet: the Price ex VAT cell when it holds a number (then the
+' board says "+ VAT", vatNote), else the Selling Price cell when it holds a number, else "" (the
+' board then keeps the website price). Text such as "POA" or "1,200" typed as text counts only if
+' it reads as a number.
+Public Function SheetBoardPrice(ByVal exVat As Variant, ByVal selling As Variant, ByRef vatNote As String) As String
+    Dim v As Double
+    vatNote = ""
+    SheetBoardPrice = ""
+    If PriceNumber(exVat, v) Then
+        vatNote = "+ VAT"
+    ElseIf Not PriceNumber(selling, v) Then
+        Exit Function
+    End If
+    If v <= 0 Then vatNote = "": Exit Function
+    If Abs(v - Fix(v)) < 0.005 Then
+        SheetBoardPrice = ChrW(163) & Format$(Fix(v + 0.001), "#,##0")
+    Else
+        SheetBoardPrice = ChrW(163) & Format$(v, "#,##0.00")
+    End If
+End Function
+
+Private Function PriceNumber(ByVal x As Variant, ByRef v As Double) As Boolean
+    Dim t As String, i As Long, ch As String, clean As String
+    PriceNumber = False
+    If IsEmpty(x) Or IsNull(x) Or IsError(x) Then Exit Function
+    If VarType(x) = vbBoolean Then Exit Function
+    If VarType(x) = vbString Then
+        t = Trim$(CStr(x))
+        For i = 1 To Len(t)
+            ch = Mid$(t, i, 1)
+            If ch Like "[0-9.]" Then
+                clean = clean & ch
+            ElseIf ch <> "," And ch <> ChrW(163) And ch <> " " Then
+                Exit Function
+            End If
+        Next i
+        If Len(clean) = 0 Then Exit Function
+        If Not IsNumeric(clean) Then Exit Function
+        v = Val(clean)
+    Else
+        If Not IsNumeric(x) Then Exit Function
+        v = CDbl(x)
+    End If
+    PriceNumber = True
+End Function
+
+' True when the two price texts (like the pound sign then 10,795) are different amounts. An unreadable one counts as different.
+Private Function PricesDiffer(ByVal a As String, ByVal b As String) As Boolean
+    Dim x As Double, y As Double
+    If Not PriceNumber(a, x) Or Not PriceNumber(b, y) Then PricesDiffer = True: Exit Function
+    PricesDiffer = (Abs(x - y) >= 0.005)
+End Function
 
 Private Function AddLine(ByVal s As String, ByVal t As String) As String
     If Len(s) = 0 Then AddLine = t Else AddLine = s & vbLf & t
