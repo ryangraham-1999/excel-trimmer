@@ -148,7 +148,7 @@ Private Sub UseSheetTitles(ByRef cars() As CarReading, ByVal nCars As Long)
         d = Trim$(CStr(ws.Cells(r, cDesc).Value))
         If Len(h) > 0 And Len(d) > 0 Then
             For i = 1 To nCars
-                If NormaliseReg(cars(i).Reg) = h Then cars(i).Name = d: cars(i).Notice = ""
+                If NormaliseReg(cars(i).Reg) = h Then cars(i).Name = d: cars(i).NameFromSheet = True: cars(i).Notice = ""
             Next i
         End If
     Next r

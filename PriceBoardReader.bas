@@ -14,6 +14,7 @@ Public Type CarReading
     Notice As String     ' "" or the notice that the name came from the page title
     Reg As String        ' upper case, no spaces
     Mileage As String    ' digits and commas, e.g. "71,136"
+    NameFromSheet As Boolean ' True when Name is the sheet's Veh Description: printed exactly as written
 End Type
 
 Private Const NOT_FOUND As String = "<<not found>>"

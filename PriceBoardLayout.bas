@@ -35,6 +35,10 @@ Public Sub BoardLines(ByRef car As CarReading, ByRef line1 As String, _
     If Len(car.VatNote) > 0 Then line1 = line1 & " " & car.VatNote
     line2 = DedupeWords(car.Name)
     If Len(car.Year) > 0 Then line2 = DedupeWords(car.Year & " " & car.Name)
+    If car.NameFromSheet Then           ' the sheet's title is printed exactly as written (ryan 14 Dec)
+        line2 = car.Name
+        If Len(car.Year) > 0 Then line2 = car.Year & " " & car.Name
+    End If
     digits = Replace(car.Mileage, ",", "")
     If Len(digits) > 0 And IsNumeric(digits) Then
         If CDbl(digits) < BOARD_DELIVERY_BELOW Then
