@@ -230,7 +230,7 @@ Private Function RemoveWords(ByVal s As String, ByVal words As String) As String
     RemoveWords = CollapseSpaces(r)
 End Function
 
-' 4.2b: Safety, New, and every spelling of stop-start, whole words only, any
+' 4.2b: Safety and every spelling of stop-start, whole words only, any
 ' case. A bracket group holding only one of these goes with it. Nothing else is
 ' changed and the case of the rest is left as written.
 Private Function ApplyTrimList(ByVal s As String) As String
@@ -274,7 +274,7 @@ End Function
 Private Function IsTrimPhrase(ByVal p As String) As Boolean
     Dim l As String
     l = LCase$(CollapseSpaces(p))
-    IsTrimPhrase = (l = "safety" Or l = "new" Or l = "stop start" Or l = "stop & start" Or l = "stop/start" _
+    IsTrimPhrase = (l = "safety" Or l = "stop start" Or l = "stop & start" Or l = "stop/start" _
         Or l = "stop-start" Or l = "s/s")
 End Function
 

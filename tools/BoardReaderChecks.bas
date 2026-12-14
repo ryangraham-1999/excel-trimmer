@@ -142,7 +142,7 @@ Private Function RunAll(ByVal includeCanary As Boolean) As String
     Check nRun, nFail, failLines, "year at the front", l2, "2019 X Y"
     ' 4.2b trim list, on its own (examples from the design, plus cases it must leave alone)
     Check nRun, nFail, failLines, "trim safety", TrimName("RENAULT TRAFIC LL30 Blue dCi 150 Extra Sport [Safety] Crew Van"), "RENAULT TRAFIC LL30 Blue dCi 150 Extra Sport Crew Van"
-    Check nRun, nFail, failLines, "trim new+stop start", TrimName("RENAULT CLIO New 1.0 TCe Stop Start"), "RENAULT CLIO 1.0 TCe"
+    Check nRun, nFail, failLines, "trim keeps New, drops stop start", TrimName("RENAULT CLIO New 1.0 TCe Stop Start"), "RENAULT CLIO New 1.0 TCe"
     Check nRun, nFail, failLines, "trim unchanged", TrimName("DACIA DUSTER 1.0 TCe 100 Bi-Fuel Prestige 5dr"), "DACIA DUSTER 1.0 TCe 100 Bi-Fuel Prestige 5dr"
     Check nRun, nFail, failLines, "trim whole words", TrimName("Newton Safety-Plus"), "Newton Safety-Plus"
     Check nRun, nFail, failLines, "trim stop/start", TrimName("A Stop/Start B"), "A B"
