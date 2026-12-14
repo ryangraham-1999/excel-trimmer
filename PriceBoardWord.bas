@@ -35,8 +35,8 @@ Public Function BuildBoardDocument(cars() As CarReading, ByVal count As Long, _
     With doc.PageSetup
         .PaperSize = BOARD_PAPER_A4
         .Orientation = BOARD_ORIENT_LANDSCAPE
-        .TopMargin = BOARD_MARGIN_PT
-        .BottomMargin = BOARD_MARGIN_PT
+        .TopMargin = BOARD_TOP_MARGIN_PT
+        .BottomMargin = BOARD_BOTTOM_MARGIN_PT
         .LeftMargin = BOARD_MARGIN_PT
         .RightMargin = BOARD_MARGIN_PT
         .VerticalAlignment = BOARD_VALIGN_TOP

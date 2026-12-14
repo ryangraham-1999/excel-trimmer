@@ -8,7 +8,9 @@ Option Explicit
 ' ---- layout constants (design 4.6) ----
 Public Const BOARD_PAPER_A4 As Long = 7             ' Word paper size wdPaperA4
 Public Const BOARD_ORIENT_LANDSCAPE As Long = 1     ' Word orientation wdOrientLandscape
-Public Const BOARD_MARGIN_PT As Double = 42.5       ' 1.5 cm in points, all four sides
+Public Const BOARD_MARGIN_PT As Double = 42.5       ' 1.5 cm in points, left and right
+Public Const BOARD_TOP_MARGIN_PT As Double = 60    ' space above the price, so the text sits in the top half (ryan 14 Dec)
+Public Const BOARD_BOTTOM_MARGIN_PT As Double = 298 ' A4 landscape is 595 pt tall: text may not pass the fold at 297.6 pt
 Public Const BOARD_SECTION_BREAK_NEXT As Long = 2   ' Word break wdSectionBreakNextPage
 Public Const BOARD_VALIGN_TOP As Long = 0           ' Word wdAlignVerticalTop
 Public Const BOARD_ALIGN_CENTRE As Long = 1         ' Word wdAlignParagraphCenter
