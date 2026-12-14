@@ -94,7 +94,7 @@ Public Function BoardSelfTestResult(ByVal includeCanary As Boolean) As String
                 wantColour = RGB(BOARD_PRICE_R, BOARD_PRICE_G, BOARD_PRICE_B)
                 SelfCheck nRun, nFail, failLines, nm & " price colour", CStr(para.Range.Font.Color), CStr(wantColour)
             ElseIf k = 2 Then
-                SelfCheck nRun, nFail, failLines, nm & " name size in range", CStr(sz <= BOARD_NAME_START_PT And sz >= BOARD_NAME_MIN_PT), "True"
+                SelfCheck nRun, nFail, failLines, nm & " name size", CStr(sz), CStr(BOARD_NAME_PT)
                 SelfCheck nRun, nFail, failLines, nm & " name colour", CStr(para.Range.Font.Color), "0"
             Else
                 SelfCheck nRun, nFail, failLines, nm & " reg size", CStr(sz), CStr(BOARD_REG_PT)

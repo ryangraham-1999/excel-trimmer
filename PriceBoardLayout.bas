@@ -8,15 +8,15 @@ Option Explicit
 ' ---- layout constants (design 4.6) ----
 Public Const BOARD_PAPER_A4 As Long = 7             ' Word paper size wdPaperA4
 Public Const BOARD_ORIENT_LANDSCAPE As Long = 1     ' Word orientation wdOrientLandscape
-Public Const BOARD_MARGIN_PT As Double = 42.5       ' 1.5 cm in points, all four sides
+Public Const BOARD_MARGIN_PT As Double = 42.5       ' 1.5 cm in points, left and right
+Public Const BOARD_TOP_MARGIN_PT As Double = 60    ' space above the price, so the text sits in the top half (ryan 14 Dec)
+Public Const BOARD_BOTTOM_MARGIN_PT As Double = 298 ' A4 landscape is 595 pt tall: text may not pass the fold at 297.6 pt
 Public Const BOARD_SECTION_BREAK_NEXT As Long = 2   ' Word break wdSectionBreakNextPage
 Public Const BOARD_VALIGN_TOP As Long = 0           ' Word wdAlignVerticalTop
 Public Const BOARD_ALIGN_CENTRE As Long = 1         ' Word wdAlignParagraphCenter
 Public Const BOARD_FONT As String = "Ebrima"
 Public Const BOARD_PRICE_PT As Double = 62
-Public Const BOARD_NAME_START_PT As Double = 38
-Public Const BOARD_NAME_MIN_PT As Double = 20
-Public Const BOARD_NAME_STEP_PT As Double = 2
+Public Const BOARD_NAME_PT As Double = 38
 Public Const BOARD_REG_PT As Double = 20
 Public Const BOARD_SPACE_BEFORE_PT As Double = 0    ' no vertical spacing (ryan 11 Dec)
 Public Const BOARD_SPACE_AFTER_PT As Double = 0
@@ -35,6 +35,10 @@ Public Sub BoardLines(ByRef car As CarReading, ByRef line1 As String, _
     If Len(car.VatNote) > 0 Then line1 = line1 & " " & car.VatNote
     line2 = DedupeWords(car.Name)
     If Len(car.Year) > 0 Then line2 = DedupeWords(car.Year & " " & car.Name)
+    If car.NameFromSheet Then           ' the sheet's title is printed exactly as written (ryan 14 Dec)
+        line2 = car.Name
+        If Len(car.Year) > 0 Then line2 = car.Year & " " & car.Name
+    End If
     digits = Replace(car.Mileage, ",", "")
     If Len(digits) > 0 And IsNumeric(digits) Then
         If CDbl(digits) < BOARD_DELIVERY_BELOW Then
