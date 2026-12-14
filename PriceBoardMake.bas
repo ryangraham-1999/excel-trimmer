@@ -72,6 +72,7 @@ Private Sub DoBoards(ByVal checkOnly As Boolean)
     End If
     FindCarPages regs, n, CachePath(), st, kd, nm, hm, prob
     SortBoards regs, n, st, hm, kd, nm, sp, sv, sr, cars, nCars, skipped, notes, diffs, resultRows
+    UseSheetTitles cars, nCars
     If nCars > 0 Then
         ShowStatus "Price boards: making the Word file..."
         Set doc = MakeBoardDocument(cars, nCars, wprob)
@@ -123,6 +124,31 @@ Private Sub ReadSheetPrices(ByRef regs() As String, ByVal n As Long, ByRef sp() 
                     sr(i) = SheetRawPrice(ev, sl)
                     If cMiles > 0 Then sm(i) = DigitsOnly(CStr(ws.Cells(r, cMiles).Value))
                 End If
+            Next i
+        End If
+    Next r
+End Sub
+
+' The board title comes from the sheet (the "Veh Description" column of the same row as the reg),
+' not from the website. A reg whose sheet has no such column or text keeps the website's name.
+Private Sub UseSheetTitles(ByRef cars() As CarReading, ByVal nCars As Long)
+    Dim ws As Object, cReg As Long, cDesc As Long, c As Long, last As Long, r As Long, i As Long
+    Dim h As String, d As String
+    Set ws = ActiveSheet
+    If Not Selection Is Nothing Then Set ws = Selection.Worksheet
+    For c = 1 To ws.UsedRange.Columns.Count + ws.UsedRange.Column
+        h = Trim$(CStr(ws.Cells(1, c).Value))
+        If h = "Reg Number" Then cReg = c
+        If h = "Veh Description" Then cDesc = c
+    Next c
+    If cReg = 0 Or cDesc = 0 Then Exit Sub
+    last = ws.Cells(ws.Rows.Count, cReg).End(-4162).Row
+    For r = 2 To last
+        h = NormaliseReg(CStr(ws.Cells(r, cReg).Value))
+        d = Trim$(CStr(ws.Cells(r, cDesc).Value))
+        If Len(h) > 0 And Len(d) > 0 Then
+            For i = 1 To nCars
+                If NormaliseReg(cars(i).Reg) = h Then cars(i).Name = d: cars(i).Notice = ""
             Next i
         End If
     Next r

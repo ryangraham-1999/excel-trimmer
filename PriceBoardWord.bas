@@ -17,7 +17,7 @@ End Function
 Public Function BuildBoardDocument(cars() As CarReading, ByVal count As Long, _
         ByRef problem As String, ByVal priceColour As Long) As Object
     Dim app As Object, doc As Object, rng As Object, sec As Object
-    Dim i As Long, k As Long, sz As Double, target As Long, pagesBefore As Long
+    Dim i As Long, k As Long, target As Long, pagesBefore As Long
     Dim l1 As String, l2 As String, l3 As String
     Dim para As Object, notes As String
 
@@ -74,24 +74,18 @@ Public Function BuildBoardDocument(cars() As CarReading, ByVal count As Long, _
         End With
         With sec.Range.Paragraphs(2)
             .SpaceAfter = BOARD_SPACE_AFTER_PT
-            .Range.Font.Size = BOARD_NAME_START_PT
+            .Range.Font.Size = BOARD_NAME_PT
             .Range.Font.Color = 0                        ' black
         End With
         With sec.Range.Paragraphs(3)
             .Range.Font.Size = BOARD_REG_PT
             .Range.Font.Color = 0
         End With
-        ' fit rule: lower only the NAME size until the board is one page
-        sz = BOARD_NAME_START_PT
+        ' the text size never changes; only warn when a board does not fit one page
         doc.Repaginate
-        Do While doc.ComputeStatistics(2) > target And sz > BOARD_NAME_MIN_PT
-            sz = sz - BOARD_NAME_STEP_PT
-            sec.Range.Paragraphs(2).Range.Font.Size = sz
-            doc.Repaginate
-        Loop
         If doc.ComputeStatistics(2) > target Then
             notes = notes & IIf(Len(notes) > 0, " ", "") & cars(i).Reg & _
-                ": name too long to fit one page at " & BOARD_NAME_MIN_PT & " pt"
+                ": name too long to fit above the fold at " & BOARD_NAME_PT & " pt"
         End If
     Next i
     problem = notes
