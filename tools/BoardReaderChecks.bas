@@ -295,8 +295,8 @@ Private Function RunAll(ByVal includeCanary As Boolean) As String
     spr(1) = SheetBoardPrice(Empty, 1234, vn): svt(1) = vn: sraw(1) = SheetRawPrice(Empty, 1234)
     spr(3) = SheetBoardPrice(1000.5, 2000, vn): svt(3) = vn: sraw(3) = SheetRawPrice(1000.5, 2000)
     SortBoards sa, 6, ss, sh, skd, snm, spr, svt, sraw, sc, sn, sk, snote, sdiff, srows
-    Check nRun, nFail, failLines, "sheet price: selling price used", sc(1).Price & "/" & sc(1).VatNote, ChrW(163) & "1,234/"
-    Check nRun, nFail, failLines, "sheet price: ex VAT wins, with + VAT", sc(2).Price & "/" & sc(2).VatNote, ChrW(163) & "1,001/+ VAT"
+    Check nRun, nFail, failLines, "sheet price: selling price used", sc(2).Price & "/" & sc(2).VatNote, ChrW(163) & "1,234/"
+    Check nRun, nFail, failLines, "sheet price: ex VAT wins, with + VAT", sc(1).Price & "/" & sc(1).VatNote, ChrW(163) & "1,001/+ VAT"
     Check nRun, nFail, failLines, "sheet price: differences listed", CStr(InStr(sdiff, Key(FixtureExpected(0), "reg") & ": sheet ") > 0), "True"
     Check nRun, nFail, failLines, "sheet price: table has only the mismatches", CStr(UBound(Split(srows, vbLf)) + 1), "2"
     Check nRun, nFail, failLines, "sheet price: row has raw, rounded, website and result", CStr(InStr(srows, "|" & ChrW(163) & "1,234.00|" & ChrW(163) & "1,234|") > 0 And InStr(srows, "|Sheet ") > 0), "True"
@@ -306,12 +306,16 @@ Private Function RunAll(ByVal includeCanary As Boolean) As String
     Check nRun, nFail, failLines, "sheet price: blank cells give nothing", SheetBoardPrice(Empty, "POA", vn) & "|" & SheetBoardPrice("", "", vn), "|"
     Check nRun, nFail, failLines, "sheet price: ex VAT blank uses selling", SheetBoardPrice("", 9995, vn) & "/" & vn, ChrW(163) & "9,995/"
     Check nRun, nFail, failLines, "sort: boards made", CStr(sn), "2"
-    Check nRun, nFail, failLines, "sort: first board reg", sc(1).Reg, Key(FixtureExpected(0), "reg")
-    Check nRun, nFail, failLines, "sort: second board reg", sc(2).Reg, Key(FixtureExpected(1), "reg")
+    Check nRun, nFail, failLines, "sort: second board reg", sc(2).Reg, Key(FixtureExpected(0), "reg")
+    Check nRun, nFail, failLines, "sort: first board reg", sc(1).Reg, Key(FixtureExpected(1), "reg")
     Check nRun, nFail, failLines, "sort: not found listed", CStr(InStr(sk, "ZZ99ZZZ: not found") > 0), "True"
     Check nRun, nFail, failLines, "sort: not looked up listed", CStr(InStr(sk, "QQ11QQQ: not looked up") > 0), "True"
     Check nRun, nFail, failLines, "sort: wrong reg on page listed", CStr(InStr(sk, "AB12CDE: the page shows reg") > 0), "True"
     Check nRun, nFail, failLines, "sort: unreadable page listed", CStr(InStr(sk, "BB22BBB: Could not read") > 0), "True"
+    Dim srt(1 To 4) As CarReading
+    srt(1).Reg = "YNZ7776": srt(2).Reg = "AB12CDE": srt(3).Reg = "ab12 cdd": srt(4).Reg = "FSZ7417"
+    SortCarsByReg srt, 4
+    Check nRun, nFail, failLines, "sort: boards A-Z by reg", srt(1).Reg & "," & srt(2).Reg & "," & srt(3).Reg & "," & srt(4).Reg, "ab12 cdd,AB12CDE,FSZ7417,YNZ7776"
     Check nRun, nFail, failLines, "sort: four skipped lines", CStr(UBound(Split(sk, vbLf)) + 1), "4"
     ' the price check reads prices from the list pages, fresh every run
     Dim lk() As String, ln() As String, lp() As String, lv() As String, lmi() As String
