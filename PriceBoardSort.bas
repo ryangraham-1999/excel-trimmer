@@ -45,6 +45,31 @@ Public Sub SortBoards(ByRef asked() As String, ByVal nAsked As Long, ByRef statu
             skipped = AddLine(skipped, reg & ": not looked up (stopped, or the website could not be reached)")
         End If
     Next i
+    SortCarsByReg cars, nCars
+End Sub
+
+' Puts the boards in A-Z order by reg (ignoring case and spaces, as the trimmer does). Stable: equal regs keep their order.
+Public Sub SortCarsByReg(ByRef cars() As CarReading, ByVal nCars As Long)
+    Dim i As Long, j As Long, tmp As CarReading, moving As Boolean
+    For i = 2 To nCars
+        CopyCar cars(i), tmp
+        j = i - 1
+        moving = True
+        Do While moving And j >= 1
+            If StrComp(NormaliseReg(cars(j).Reg), NormaliseReg(tmp.Reg), 0) > 0 Then
+                CopyCar cars(j), cars(j + 1)
+                j = j - 1
+            Else
+                moving = False
+            End If
+        Loop
+        CopyCar tmp, cars(j + 1)
+    Next i
+End Sub
+
+Private Sub CopyCar(ByRef src As CarReading, ByRef dst As CarReading)
+    dst.Price = src.Price: dst.VatNote = src.VatNote: dst.Year = src.Year: dst.Name = src.Name
+    dst.Notice = src.Notice: dst.Reg = src.Reg: dst.Mileage = src.Mileage: dst.NameFromSheet = src.NameFromSheet
 End Sub
 
 ' The price check: for each asked reg found on the list pages, compares the sheet price with the
