@@ -10,7 +10,7 @@ Public Sub RunMakeBoards()
     DoBoards False, False
 End Sub
 
-' Ctrl+Shift+L: the same as Ctrl+Shift+W, but only makes boards for cars that are new or whose
+' Ctrl+Shift+L: like Ctrl+Shift+W but for EVERY reg on the sheet (whatever is selected), and only makes boards for cars that are new or whose
 ' price, name or mileage changed since the last time boards were made this way (or with W).
 Public Sub RunMakeBoardsSinceLast()
     DoBoards False, True
@@ -32,9 +32,9 @@ Private Sub DoBoards(ByVal checkOnly As Boolean, ByVal sinceLast As Boolean)
     If Selection Is Nothing Then Exit Sub
     Dim src As Object
     Set src = Selection
-    If checkOnly Then Set src = AllRegCells()
+    If checkOnly Or sinceLast Then Set src = AllRegCells()
     If src Is Nothing Then
-        MsgBox "This sheet has no ""Reg Number"" column with regs in it (the Trimmed tab has one).", vbInformation, "Check website prices"
+        MsgBox "This sheet has no ""Reg Number"" column with regs in it (the Trimmed tab has one).", vbInformation, IIf(checkOnly, "Check website prices", "Make price boards")
         Exit Sub
     End If
     ReDim regs(1 To src.Cells.Count + 1)
@@ -49,6 +49,7 @@ Private Sub DoBoards(ByVal checkOnly As Boolean, ByVal sinceLast As Boolean)
         End If
     Next c
     If n = 0 Then
+        If sinceLast Then MsgBox "There are no regs in the Reg Number column.", vbInformation, "Make price boards": Exit Sub
         MsgBox "Select the cells that hold the regs first, then press " & IIf(checkOnly, "Ctrl+Shift+P.", "Ctrl+Shift+W."), vbInformation, IIf(checkOnly, "Check website prices", "Make price boards")
         Exit Sub
     End If
@@ -112,7 +113,7 @@ Private Sub DoBoards(ByVal checkOnly As Boolean, ByVal sinceLast As Boolean)
     If sinceLast And nAll > 0 Then
         msg = msg & vbLf & vbLf & "Since the last run: " & sinceSummary & "."
         If Len(changedRegs) > 0 Then msg = msg & vbLf & changedRegs
-        If Len(notAsked) > 0 Then msg = msg & vbLf & vbLf & "In the last run but not selected this time: " & notAsked
+        If Len(notAsked) > 0 Then msg = msg & vbLf & vbLf & "Remembered from earlier runs but not on this sheet: " & notAsked
         If Len(snap) = 0 Then msg = msg & vbLf & vbLf & "This is the first since-last-run, so every board counts as new."
     End If
     ' remember the details of every car read, but only when the boards were made (or none were needed)
