@@ -67,7 +67,7 @@ Public Sub SortCarsByReg(ByRef cars() As CarReading, ByVal nCars As Long)
     Next i
 End Sub
 
-Private Sub CopyCar(ByRef src As CarReading, ByRef dst As CarReading)
+Public Sub CopyCar(ByRef src As CarReading, ByRef dst As CarReading)
     dst.Price = src.Price: dst.VatNote = src.VatNote: dst.Year = src.Year: dst.Name = src.Name
     dst.Notice = src.Notice: dst.Reg = src.Reg: dst.Mileage = src.Mileage: dst.NameFromSheet = src.NameFromSheet
 End Sub

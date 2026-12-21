@@ -317,6 +317,28 @@ Private Function RunAll(ByVal includeCanary As Boolean) As String
     SortCarsByReg srt, 4
     Check nRun, nFail, failLines, "sort: boards A-Z by reg", srt(1).Reg & "," & srt(2).Reg & "," & srt(3).Reg & "," & srt(4).Reg, "ab12 cdd,AB12CDE,FSZ7417,YNZ7776"
     Check nRun, nFail, failLines, "sort: four skipped lines", CStr(UBound(Split(sk, vbLf)) + 1), "4"
+    ' since last run: new / changed / unchanged cars
+    Dim ca(1 To 3) As CarReading, td() As CarReading, ntd As Long, sm As String, chg As String, sn1 As String, ask(1 To 1) As String
+    ca(1).Reg = "AB12 CDE": ca(1).Price = ChrW(163) & "5,000": ca(1).Name = "Clio": ca(1).Mileage = "100"
+    ca(2).Reg = "FSZ7417": ca(2).Price = ChrW(163) & "6,000": ca(2).Name = "Juke": ca(2).Mileage = "200"
+    ca(3).Reg = "YNZ7776": ca(3).Price = ChrW(163) & "7,000": ca(3).Name = "Kuga": ca(3).Mileage = "300"
+    ReDim td(1 To 4)
+    sn1 = MergeSnapshot("", ca, 2)
+    Check nRun, nFail, failLines, "since: snapshot find ignores spaces and case", SnapshotFind(sn1, "ab12cde"), BoardSignature(ca(1))
+    ca(2).Price = ChrW(163) & "5,995"
+    SelectSinceLast ca, 3, sn1, td, ntd, sm, chg
+    Check nRun, nFail, failLines, "since: summary", sm, "1 new, 1 changed, 1 unchanged"
+    Check nRun, nFail, failLines, "since: boards for changed and new only", CStr(ntd) & td(1).Reg & td(2).Reg, "2FSZ7417YNZ7776"
+    Check nRun, nFail, failLines, "since: changed regs listed", chg, "FSZ7417: changed" & vbLf & "YNZ7776: new"
+    ask(1) = "ab12cde"
+    Check nRun, nFail, failLines, "since: regs not selected this time", SnapshotNotAsked(sn1, ask, 1), "FSZ7417"
+    sn1 = MergeSnapshot(sn1, ca, 3)
+    SelectSinceLast ca, 3, sn1, td, ntd, sm, chg
+    Check nRun, nFail, failLines, "since: nothing changed after saving", CStr(ntd) & "/" & sm, "0/0 new, 0 changed, 3 unchanged"
+    ca(1).Mileage = "150"
+    SelectSinceLast ca, 3, sn1, td, ntd, sm, chg
+    Check nRun, nFail, failLines, "since: mileage change counts", CStr(ntd) & td(1).Reg, "1AB12 CDE"
+    Check nRun, nFail, failLines, "since: merge keeps one line per reg", CStr(UBound(Split(MergeSnapshot(sn1, ca, 1), vbLf))), "3"
     ' the price check reads prices from the list pages, fresh every run
     Dim lk() As String, ln() As String, lp() As String, lv() As String, lmi() As String
     Dim pst() As String, pkd() As String, pnm() As String, ppr() As String, pvt() As String, pf As Long

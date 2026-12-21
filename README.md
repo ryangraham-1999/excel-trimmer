@@ -29,7 +29,7 @@ Makes the big Word price boards (price, name, reg and mileage, one car per page,
 2. Open Excel (any workbook) and press **Ctrl+Shift+B**.
 3. Word opens with 3 test boards and a box titled **Price board self-test** says `BOARDS PASS ...`. The boards are not saved. Print one to see it, then tell the coordinator whether it looks right.
 
-**If a shortcut key does nothing:** click the **Add-ins** tab in Excel's ribbon (top). A bar called **Price boards** has a button for each action (Make price boards, Check website prices, Board self-test, Trim stock, Trimmer self-test). Or press **Alt+F8**, type `RunMakeBoards` and click **Run**.
+**If a shortcut key does nothing:** click the **Add-ins** tab in Excel's ribbon (top). A bar called **Price boards** has a button for each action (Make price boards, Price boards since last run, Check website prices, Board self-test, Trim stock, Trimmer self-test). Or press **Alt+F8**, type `RunMakeBoards` and click **Run**.
 
 ### Make price boards from regs (Ctrl+Shift+W)
 Finds each selected reg's page on the Shelbourne site, by reg only (never mileage), reads its price, name and mileage fresh, and builds ONE Word file with a page per car.
@@ -41,6 +41,9 @@ Finds each selected reg's page on the Shelbourne site, by reg only (never mileag
 How long: the very first run can take about 14 minutes, because it opens each car page once at one request a second and remembers which reg is on which page (a small file in `%APPDATA%\TrimmerPriceBoards`). After that, a reg it already knows takes about 2 seconds, and a reg for a new car only opens the new cars. The page is always read fresh, so a changed price is never missed; the file only remembers the address. Tell the coordinator the times you see.
 
 The board price comes from the sheet: **Price ex VAT** when that cell has a number (the board then says "+ VAT"), otherwise **Selling Price**. If neither has a number the website price is used.
+
+### Price boards since last run (Ctrl+Shift+L)
+Select the regs and press **Ctrl+Shift+L** (or the **Price boards since last run** button). It reads every car's page like Make price boards, but the Word file only gets boards for cars that are **new** or whose **price, name or mileage changed** since the last run. The message afterwards says how many were new, changed and unchanged, lists the new and changed regs, and names any regs from the last run that you did not select this time. Each run saves every car's details to `%APPDATA%\TrimmerPriceBoards\lastrun.txt` (Ctrl+Shift+W saves them too, but always makes every board). The first time there is nothing to compare with, so every board counts as new.
 
 ### Check website prices (Ctrl+Shift+P)
 This check is quick: it reads the website's car and van **list pages** fresh on every run (about 35 pages, roughly 40 seconds) and takes each price from there, so every price is from that run, never remembered. It only opens a car's own page for a car it has not seen before (to learn its reg), and remembers that.

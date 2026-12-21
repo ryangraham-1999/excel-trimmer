@@ -7,21 +7,28 @@ Option Explicit
 ' open and unsaved.
 
 Public Sub RunMakeBoards()
-    DoBoards False
+    DoBoards False, False
+End Sub
+
+' Ctrl+Shift+L: the same as Ctrl+Shift+W, but only makes boards for cars that are new or whose
+' price, name or mileage changed since the last time boards were made this way (or with W).
+Public Sub RunMakeBoardsSinceLast()
+    DoBoards False, True
 End Sub
 
 ' Ctrl+Shift+P: the same lookup for EVERY reg on the sheet (the Reg Number column), but no Word file. Lists every reg whose website price
 ' differs from the sheet price (Price ex VAT, else Selling Price), so the website can be fixed.
 Public Sub RunCheckPrices()
-    DoBoards True
+    DoBoards True, False
 End Sub
 
-Private Sub DoBoards(ByVal checkOnly As Boolean)
+Private Sub DoBoards(ByVal checkOnly As Boolean, ByVal sinceLast As Boolean)
     Dim c As Object, regs() As String, n As Long, i As Long, k As Long, v As String, dupe As Boolean
     Dim st() As String, kd() As String, nm() As String, hm() As String, hp() As String, hv() As String, sm() As String, prob As String
     Dim cars() As CarReading, nCars As Long, skipped As String, notes As String
     Dim sp() As String, sv() As String, sr() As String, diffs As String, resultRows As String
     Dim tabName As String, doc As Object, wprob As String, msg As String, t As Double
+    Dim snap As String, todo() As CarReading, nTodo As Long, sinceSummary As String, changedRegs As String, notAsked As String, allCars() As CarReading, nAll As Long
     If Selection Is Nothing Then Exit Sub
     Dim src As Object
     Set src = Selection
@@ -73,6 +80,21 @@ Private Sub DoBoards(ByVal checkOnly As Boolean)
     FindCarPages regs, n, CachePath(), st, kd, nm, hm, prob
     SortBoards regs, n, st, hm, kd, nm, sp, sv, sr, cars, nCars, skipped, notes, diffs, resultRows
     UseSheetTitles cars, nCars
+    snap = LoadCacheText(SnapshotPath())
+    ReDim allCars(1 To nCars + 1)
+    For i = 1 To nCars: CopyCar cars(i), allCars(i): Next i
+    nAll = nCars
+    If sinceLast Then
+        ReDim todo(1 To nAll + 1)
+        SelectSinceLast allCars, nAll, snap, todo, nTodo, sinceSummary, changedRegs
+        If nTodo > 0 Then
+            For i = 1 To nTodo: CopyCar todo(i), cars(i): Next i
+            nCars = nTodo
+        Else
+            nCars = 0
+        End If
+        notAsked = SnapshotNotAsked(snap, regs, n)
+    End If
     If nCars > 0 Then
         ShowStatus "Price boards: making the Word file..."
         Set doc = MakeBoardDocument(cars, nCars, wprob)
@@ -82,8 +104,20 @@ Private Sub DoBoards(ByVal checkOnly As Boolean)
         msg = "The boards could not be made: " & wprob
     ElseIf nCars > 0 Then
         msg = nCars & " of " & n & " boards made in " & Format$(Timer - t, "0") & " seconds. The Word file is open and not saved."
+    ElseIf sinceLast And nAll > 0 Then
+        msg = "No boards needed: nothing has changed since the last run."
     Else
         msg = "No boards were made (0 of " & n & ")."
+    End If
+    If sinceLast And nAll > 0 Then
+        msg = msg & vbLf & vbLf & "Since the last run: " & sinceSummary & "."
+        If Len(changedRegs) > 0 Then msg = msg & vbLf & changedRegs
+        If Len(notAsked) > 0 Then msg = msg & vbLf & vbLf & "In the last run but not selected this time: " & notAsked
+        If Len(snap) = 0 Then msg = msg & vbLf & vbLf & "This is the first since-last-run, so every board counts as new."
+    End If
+    ' remember the details of every car read, but only when the boards were made (or none were needed)
+    If nAll > 0 And Not (nCars > 0 And doc Is Nothing) Then
+        If Not SaveCacheText(SnapshotPath(), MergeSnapshot(snap, allCars, nAll)) Then msg = msg & vbLf & vbLf & "Could not save this run's details, so the next since-last-run will compare with an older one."
     End If
     If Len(skipped) > 0 Then msg = msg & vbLf & vbLf & "Skipped:" & vbLf & skipped
     If Len(notes) > 0 Then msg = msg & vbLf & vbLf & "Check these boards:" & vbLf & notes
