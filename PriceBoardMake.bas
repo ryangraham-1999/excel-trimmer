@@ -95,6 +95,13 @@ Private Sub DoBoards(ByVal checkOnly As Boolean, ByVal sinceLast As Boolean)
             nCars = 0
         End If
         notAsked = SnapshotNotAsked(snap, regs, n)
+        If nTodo > 0 Then
+            ShowStatus ""
+            If MsgBox("Make boards for these " & nTodo & " car(s)? (" & sinceSummary & ")" & vbLf & vbLf & changedRegs, vbOKCancel + vbQuestion, "Price boards since last run") <> vbOK Then
+                MsgBox "No boards made. Nothing was saved, so these cars still count as new or changed next time.", vbInformation, "Price boards since last run"
+                Exit Sub
+            End If
+        End If
     End If
     If nCars > 0 Then
         ShowStatus "Price boards: making the Word file..."
