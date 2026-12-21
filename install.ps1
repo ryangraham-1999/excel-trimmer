@@ -8,7 +8,7 @@
 & {
     $base = 'https://raw.githubusercontent.com/ryangraham-1999/excel-trimmer/main/'
     $modules = @('Trimmer.bas', 'TrimmerSelfTest.bas', 'TrimmerTestData.bas', 'TrimmerKeys.bas', 'TrimmerWatch.cls',
-        'PriceBoardReader.bas', 'PriceBoardLayout.bas', 'PriceBoardWord.bas', 'PriceBoardFinder.bas', 'PriceBoardNet.bas', 'PriceBoardNetFake.bas', 'PriceBoardCache.bas', 'PriceBoardSort.bas', 'PriceBoardMake.bas', 'PriceBoardMenu.bas', 'PriceBoardSelfTest.bas', 'PriceBoardTestData.bas')
+        'PriceBoardReader.bas', 'PriceBoardLayout.bas', 'PriceBoardWord.bas', 'PriceBoardFinder.bas', 'PriceBoardNet.bas', 'PriceBoardNetFake.bas', 'PriceBoardCache.bas', 'PriceBoardSort.bas', 'PriceBoardSince.bas', 'PriceBoardMake.bas', 'PriceBoardMenu.bas', 'PriceBoardSelfTest.bas', 'PriceBoardTestData.bas')
     $addInName = 'Trimmer.xlam'
     $ErrorActionPreference = 'Stop'
     function Say([string]$text) { Write-Host ('Trimmer: ' + $text) }
@@ -65,6 +65,7 @@
                 @('Ctrl+Shift+Y', 'TrimmerSelfTest', 'RunSelfTest', 'trimmer self-test'),
                 @('Ctrl+Shift+B', 'PriceBoardSelfTest', 'RunBoardSelfTest', 'price board self-test (3 test boards in Word)'),
                 @('Ctrl+Shift+W', 'PriceBoardMake', 'RunMakeBoards', 'make price boards in Word for the selected regs'),
+                @('Ctrl+Shift+L', 'PriceBoardMake', 'RunMakeBoardsSinceLast', 'make price boards only for cars new or changed since the last run'),
                 @('Ctrl+Shift+P', 'PriceBoardMake', 'RunCheckPrices', 'check website prices against the sheet for the selected regs'))
             foreach ($k in $keyList) {
                 $has = $false

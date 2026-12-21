@@ -9,6 +9,7 @@ Public Const KEY_SELFTEST As String = "^+Y"
 Public Const KEY_BOARDTEST As String = "^+B"
 Public Const KEY_MAKEBOARDS As String = "^+W"
 Public Const KEY_CHECKPRICES As String = "^+P"
+Public Const KEY_BOARDSLAST As String = "^+L"
 
 Private watcher As TrimmerWatch
 
@@ -21,6 +22,7 @@ Public Sub Auto_Open()
     Application.OnKey KEY_BOARDTEST, "'" & ThisWorkbook.Name & "'!RunBoardSelfTest"
     Application.OnKey KEY_MAKEBOARDS, "'" & ThisWorkbook.Name & "'!RunMakeBoards"
     Application.OnKey KEY_CHECKPRICES, "'" & ThisWorkbook.Name & "'!RunCheckPrices"
+    Application.OnKey KEY_BOARDSLAST, "'" & ThisWorkbook.Name & "'!RunMakeBoardsSinceLast"
     AddBoardButtons
 End Sub
 
@@ -32,5 +34,6 @@ Public Sub Auto_Close()
     Application.OnKey KEY_BOARDTEST
     Application.OnKey KEY_MAKEBOARDS
     Application.OnKey KEY_CHECKPRICES
+    Application.OnKey KEY_BOARDSLAST
     RemoveBoardButtons
 End Sub
